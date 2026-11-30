@@ -153,14 +153,21 @@ def harness_suites(paths):
 
 
 ALLOWED_BLOB_MODES = frozenset(('100644', '100755'))
+ZERO_SHA = '0' * 40
+SHA40_RE = re.compile(r'[0-9a-f]{40}')
 
 
-def raw_record_paths_and_blobs(data):
-    """Consume Git --raw -z bytes; reject non-regular modes, type changes and bad records."""
+def _is_blob_sha(sha):
+    return bool(SHA40_RE.fullmatch(sha)) and sha != ZERO_SHA
+
+
+def raw_records_paths_and_blobs(data):
+    """Consume Git --raw --no-abbrev -z bytes; reject non-regular modes, copies, bad SHAs and bad records."""
     try:
         if not isinstance(data, bytes) or not data or not data.endswith(b'\0'):
-            return None, None
+            return None, None, None
         tokens = data[:-1].decode('utf-8', errors='strict').split('\0')
+        records = []
         paths = []
         blobs = set()
         i = 0
@@ -168,68 +175,100 @@ def raw_record_paths_and_blobs(data):
             meta = tokens[i]
             i += 1
             if not meta.startswith(':'):
-                return None, None
+                return None, None, None
             parts = meta[1:].split(' ')
             if len(parts) != 5:
-                return None, None
+                return None, None, None
             src_mode, dst_mode, src_sha, dst_sha, status = parts
             if status == 'A':
                 if src_mode != '000000' or dst_mode not in ALLOWED_BLOB_MODES:
-                    return None, None
+                    return None, None, None
+                if src_sha != ZERO_SHA or not _is_blob_sha(dst_sha):
+                    return None, None, None
                 count = 1
             elif status == 'D':
                 if dst_mode != '000000' or src_mode not in ALLOWED_BLOB_MODES:
-                    return None, None
+                    return None, None, None
+                if dst_sha != ZERO_SHA or not _is_blob_sha(src_sha):
+                    return None, None, None
                 count = 1
             elif status == 'M':
                 if src_mode not in ALLOWED_BLOB_MODES or dst_mode not in ALLOWED_BLOB_MODES:
-                    return None, None
+                    return None, None, None
+                if not _is_blob_sha(src_sha) or not _is_blob_sha(dst_sha):
+                    return None, None, None
                 count = 1
-            elif re.fullmatch(r'[RC](?:100|[1-9]?[0-9])', status):
+            elif re.fullmatch(r'R(?:100|[1-9]?[0-9])', status):
                 if src_mode not in ALLOWED_BLOB_MODES or dst_mode not in ALLOWED_BLOB_MODES:
-                    return None, None
+                    return None, None, None
+                if not _is_blob_sha(src_sha) or not _is_blob_sha(dst_sha):
+                    return None, None, None
                 count = 2
             else:
-                return None, None
+                return None, None, None
             if len(tokens) - i < count:
-                return None, None
-            paths.extend(tokens[i:i + count])
+                return None, None, None
+            rec_paths = tuple(tokens[i:i + count])
+            if any(not p for p in rec_paths):
+                return None, None, None
+            records.append(rec_paths)
+            paths.extend(rec_paths)
             i += count
             for sha in (src_sha, dst_sha):
-                if re.fullmatch(r'[0-9a-f]{40}', sha) and sha != '0' * 40:
+                if sha != ZERO_SHA:
                     blobs.add(sha)
-        return (paths or None), blobs
+        if not records:
+            return None, None, None
+        return records, paths, blobs
     except UnicodeError:
-        return None, None
+        return None, None, None
 
 
-def numstat_has_binary(data):
-    """True if Git --numstat -z reports any binary diff ('-\\t-\\t') or is malformed."""
+def raw_record_paths_and_blobs(data):
+    """Consume Git --raw --no-abbrev -z bytes; return (paths, blobs) or (None, None)."""
+    _, paths, blobs = raw_records_paths_and_blobs(data)
+    return paths, blobs
+
+
+def numstat_records(data):
+    """Consume Git --numstat -z bytes; return endpoint tuples or None if binary/malformed."""
     try:
         if not isinstance(data, bytes) or not data or not data.endswith(b'\0'):
-            return True
+            return None
         tokens = data[:-1].decode('utf-8', errors='strict').split('\0')
+        records = []
         i = 0
         while i < len(tokens):
             entry = tokens[i]
             i += 1
             parts = entry.split('\t', 2)
             if len(parts) != 3:
-                return True
+                return None
             added, deleted, rest = parts
-            if added == '-' or deleted == '-':
-                return True
+            if not re.fullmatch(r'[0-9]+', added) or not re.fullmatch(r'[0-9]+', deleted):
+                return None
             if rest == '':
                 if len(tokens) - i < 2:
-                    return True
+                    return None
+                src_path, dst_path = tokens[i], tokens[i + 1]
                 i += 2
-        return False
+                if not src_path or not dst_path:
+                    return None
+                records.append((src_path, dst_path))
+            else:
+                records.append((rest,))
+        return records or None
     except UnicodeError:
-        return True
+        return None
+
+
+def numstat_has_binary(data):
+    """True if Git --numstat -z reports any binary diff ('-\\t-\\t') or is malformed."""
+    return numstat_records(data) is None
 
 
 def record_paths(data):
-    """Consume Git --name-status -z bytes, retaining both rename/copy endpoints."""
+    """Consume Git --name-status -z bytes, retaining both rename endpoints (copies rejected)."""
     try:
         if not isinstance(data, bytes) or not data or not data.endswith(b'\0'):
             return None
@@ -241,7 +280,7 @@ def record_paths(data):
             i += 1
             if status in ('A', 'M', 'D'):
                 count = 1
-            elif re.fullmatch(r'[RC](?:100|[1-9]?[0-9])', status):
+            elif re.fullmatch(r'R(?:100|[1-9]?[0-9])', status):
                 count = 2
             else:
                 return None
@@ -272,8 +311,7 @@ def is_ancestor(root, ancestor, descendant):
 def changed_paths(root, base, head, *, pull_request=False):
     """Paths of a verified commit comparison, or None when it is unverifiable."""
     try:
-        if not all(isinstance(s, str) and re.fullmatch(r'[0-9a-f]{40}', s)
-                   and s != '0' * 40 for s in (base, head)):
+        if not all(isinstance(s, str) and _is_blob_sha(s) for s in (base, head)):
             return None
         if git(root, 'rev-parse', '--is-shallow-repository').strip() != b'false':
             return None
@@ -281,14 +319,16 @@ def changed_paths(root, base, head, *, pull_request=False):
             git(root, 'cat-file', '-e', sha + '^{commit}')
         if pull_request:
             base = git(root, 'merge-base', base, head).decode().strip()
-        diff_opts = ('--find-renames', '--find-copies', '--find-copies-harder',
-                     '--ignore-submodules=none', '--no-ext-diff', '--no-textconv')
-        raw = git(root, 'diff', '--raw', '-z', *diff_opts, base, head, '--')
-        paths, blobs = raw_record_paths_and_blobs(raw)
+        elif not is_ancestor(root, base, head):
+            return None
+        diff_opts = ('--find-renames', '--ignore-submodules=none', '--no-ext-diff', '--no-textconv')
+        raw = git(root, 'diff', '--raw', '--no-abbrev', '-z', *diff_opts, base, head, '--')
+        raw_records, paths, blobs = raw_records_paths_and_blobs(raw)
         if not paths:
             return None
         numstat = git(root, 'diff', '--numstat', '-z', *diff_opts, base, head, '--')
-        if numstat_has_binary(numstat):
+        ns_records = numstat_records(numstat)
+        if ns_records is None or sorted(raw_records) != sorted(ns_records):
             return None
         if classify_paths(paths) in ('docs', 'instructions'):
             for sha in blobs:
@@ -301,20 +341,25 @@ def changed_paths(root, base, head, *, pull_request=False):
 
 def classify_git(root, base, head, *, pull_request=False):
     """Only complete, verified commit comparisons may opt out of full checks."""
-    return classify_paths(changed_paths(root, base, head, pull_request=pull_request))
+    result = classify_paths(changed_paths(root, base, head, pull_request=pull_request))
+    if pull_request and result == 'instructions':
+        return 'full'
+    return result
 
 
 def classify_event_range(root, event_name, event):
     try:
         if event_name == 'pull_request':
             pr = event['pull_request']
-            return classify_git(root, pr['base']['sha'], pr['head']['sha'], pull_request=True)
+            res = classify_git(root, pr['base']['sha'], pr['head']['sha'], pull_request=True)
+            return 'docs' if res == 'docs' else 'full'
         if event_name == 'push':
             # Deploy tags carry no comparable "before" and must never borrow a
             # documentation-only exemption from an arbitrary old commit.
             if str(event.get('ref', '')).startswith('refs/tags/'):
                 return 'full'
-            return classify_git(root, event['before'], event['after'])
+            res = classify_git(root, event['before'], event['after'])
+            return 'docs' if res == 'docs' else 'full'
     except (KeyError, TypeError):
         pass
     return 'full'
@@ -328,7 +373,7 @@ def classify_event(root, event_name, event, checkout_ref=None):
     if not isinstance(checkout_ref, str) or not checkout_ref:
         return 'full'
     original = classify_event_range(root, event_name, event)
-    if original not in ('docs', 'instructions'):
+    if original != 'docs':
         return 'full'
     try:
         actual_head = git(root, 'rev-parse', 'HEAD').decode().strip()
@@ -336,29 +381,34 @@ def classify_event(root, event_name, event, checkout_ref=None):
             if not _valid_push_ref(event.get('ref')):
                 return 'full'
             expected = event['after']
-            if (not isinstance(expected, str) or not re.fullmatch(r'[0-9a-f]{40}', expected)
-                    or expected == '0' * 40):
+            if not isinstance(expected, str) or not _is_blob_sha(expected):
                 return 'full'
             if checkout_ref != expected or actual_head != expected:
                 return 'full'
-            return original
+            if git(root, 'rev-parse', 'HEAD').decode().strip() != expected:
+                return 'full'
+            return 'docs'
         if event_name == 'pull_request':
             pr = event['pull_request']
             base = pr['base']['sha']
             head = pr['head']['sha']
             if re.fullmatch(r'refs/pull/[1-9][0-9]*/merge', checkout_ref):
-                if git(root, 'rev-parse', 'HEAD^2').decode().strip() != head:
+                merge_head = actual_head
+                if git(root, 'rev-parse', merge_head + '^2').decode().strip() != head:
                     return 'full'
-                tested_base = git(root, 'rev-parse', 'HEAD^1').decode().strip()
+                tested_base = git(root, 'rev-parse', merge_head + '^1').decode().strip()
                 if tested_base != base and not is_ancestor(root, base, tested_base):
                     return 'full'
-                accumulated = classify_git(root, tested_base, head, pull_request=True)
-                # A last docs-only or instructions-only push must not cancel the PR's
-                # full checks when earlier commits in the same PR changed code or
-                # mixed docs with instructions.
-                return original if original == accumulated else 'full'
-            if re.fullmatch(r'[0-9a-f]{40}', checkout_ref) and checkout_ref == head and actual_head == head:
-                return original
+                # Classify the integrated merge tree (HEAD^1..HEAD), not just base..head.
+                if classify_git(root, tested_base, merge_head) != 'docs':
+                    return 'full'
+                if git(root, 'rev-parse', 'HEAD').decode().strip() != merge_head:
+                    return 'full'
+                return 'docs'
+            if SHA40_RE.fullmatch(checkout_ref) and checkout_ref == head and actual_head == head:
+                if git(root, 'rev-parse', 'HEAD').decode().strip() != head:
+                    return 'full'
+                return 'docs'
             return 'full'
     except (OSError, subprocess.SubprocessError, UnicodeError, KeyError, TypeError):
         return 'full'
@@ -428,12 +478,13 @@ def ci_comparison(root, event_name, event, checkout_ref=None):
         head = pr['head']['sha']; base = pr['base']['sha']
         if not re.fullmatch(r'refs/pull/[1-9][0-9]*/merge', checkout_ref or ''):
             return 'fast', None
-        if git(root, 'rev-parse', 'HEAD^2').decode().strip() != head:
+        merge_head = git(root, 'rev-parse', 'HEAD').decode().strip()
+        if git(root, 'rev-parse', merge_head + '^2').decode().strip() != head:
             raise ValueError('integration head changed')
         if git(root, 'status', '--porcelain=v1', '-z', '--untracked-files=all'):
             # A local dirty snapshot cannot inherit a committed docs comparison.
             return 'fast', None
-        tested_base = git(root, 'rev-parse', 'HEAD^1').decode().strip()
+        tested_base = git(root, 'rev-parse', merge_head + '^1').decode().strip()
         if tested_base != base:
             # A queued run can fetch a merge ref rebuilt on a newer integration
             # base (main or test), so the event snapshot may be an older base.
@@ -441,8 +492,11 @@ def ci_comparison(root, event_name, event, checkout_ref=None):
             # rewritten, divergent or older merge ref still fails closed.
             if not is_ancestor(root, base, tested_base):
                 raise ValueError('event base is not an ancestor of the tested integration base')
-            base = tested_base
-        paths = changed_paths(root, base, head, pull_request=True)
+        paths = changed_paths(root, tested_base, merge_head)
+        if git(root, 'rev-parse', 'HEAD').decode().strip() != merge_head:
+            raise ValueError('integration head changed')
+        if git(root, 'status', '--porcelain=v1', '-z', '--untracked-files=all'):
+            return 'fast', None
         return ('docs' if paths and all(docs_path(path) for path in paths) else 'fast'), paths
     except (OSError, subprocess.SubprocessError, KeyError, TypeError):
         return 'fast', None

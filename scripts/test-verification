@@ -312,6 +312,50 @@ if name=='e2e': print(os.getenv('VERIFY_FIXTURE_E2E_REPORT','3 passed (1.0s)'))
         self.assertEqual(base_only.returncode, 0, base_only.stdout)
         self.assertEqual(base_only.stdout.strip(), 'full')
 
+    def test_divergent_base_and_instructions_event_fail_closed_in_verify(self):
+        # Instructions-only push event on matching HEAD still yields full (never instructions).
+        (self.root / 'AGENTS.md').write_text('instructions only\n')
+        inst_head = self.commit()
+        event = self.home / 'inst-push.json'
+        event.write_text(json.dumps({'ref': 'refs/heads/main', 'before': self.head, 'after': inst_head}))
+        ev_res = self.run_entry('classify', extra={
+            'GITHUB_EVENT_NAME': 'push', 'GITHUB_EVENT_PATH': str(event), 'CI_CHECKOUT_REF': inst_head})
+        self.assertEqual(ev_res.returncode, 0, ev_res.stdout)
+        self.assertEqual(ev_res.stdout.strip(), 'full')
+        # Divergent base with and without --head -> full.
+        self.git('switch', '-qc', 'div-branch', self.base)
+        (self.root / 'apps/web/src/div.ts').parent.mkdir(parents=True, exist_ok=True)
+        (self.root / 'apps/web/src/div.ts').write_text('export const d = 1;\n')
+        div_base = self.commit()
+        self.git('switch', '-q', 'main')
+        for args in (['classify', '--base', div_base],
+                     ['classify', '--base', div_base, '--head', inst_head]):
+            res = self.run_entry(*args)
+            self.assertEqual(res.returncode, 0, res.stdout)
+            self.assertEqual(res.stdout.strip(), 'full')
+
+    def test_classification_toctou_head_change_returns_full(self):
+        class Args:
+            full = False
+            base = self.base
+            head = None
+            pull_request = False
+        ns = Args()
+        orig_root = ENTRY['ROOT']
+        orig_main = ENTRY['POLICY']['main']
+        def mutating_main(command):
+            subprocess.run(['git', 'update-ref', 'HEAD', self.base], cwd=self.root, check=True)
+            print('docs')
+            return 0
+        ENTRY['ROOT'] = self.root
+        ENTRY['POLICY']['main'] = mutating_main
+        try:
+            self.assertEqual(ENTRY['classification'](ns), 'full')
+        finally:
+            ENTRY['ROOT'] = orig_root
+            ENTRY['POLICY']['main'] = orig_main
+            subprocess.run(['git', 'update-ref', 'HEAD', self.head], cwd=self.root, check=True)
+
     def test_preflight_fast_skips_playwright_and_age_and_requires_git(self):
         # In fast (PR) mode, missing playwright and age still passes preflight and runs typecheck/build/web.
         extra = self.integration_event('apps/web/src/fast.ts', branch='fixture-fast-preflight')

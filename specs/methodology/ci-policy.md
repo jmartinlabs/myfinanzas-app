@@ -198,11 +198,20 @@ relaja, solo cambia *cuándo* se ejecuta. Perfiles vigentes: `docs`, `fast`, `fu
   `docs/CLAUDE_CODE.md`, `docs/guia_visual_orquestacion.md`, `templates/`, `.agents/`,
   `.claude/`, `specs/methodology/`, `specs/guidelines/` en `.md`) ejecuta **todo** el
   baseline incluyendo todas las regresiones `test-*` y omite explícitamente la fase de
-  aplicación (`INTENTIONALLY SKIPPED application checks: ...`); cualquier mezcla
-  `docs`+`instructions`, configuración/código no `.md`, ruta desconocida que no sea
-  Markdown documental (cualquier `.md` no protegido y no funcional es `docs`), modos
-  distintos de blob regular (`120000`, `160000`, `T`), blobs binarios o con `NUL`,
-  copias desde orígenes no permitidos, comparación no
+  aplicación (`INTENTIONALLY SKIPPED application checks: ...`). `instructions` solo se
+  concede en comparación directa explícita `--base` (no-PR) con base ancestro del head;
+  por eventos (`classify_event`) nunca se concede `instructions` (solo `docs` o `full`).
+  En merge-ref de PR (`classify_event` y `ci_comparison`), se clasifica el diff del árbol
+  realmente integrado (`HEAD^1..HEAD`, con `HEAD^2 == head` y `HEAD^1` igual o descendiente
+  de la base del evento) y se revalida `HEAD` y el árbol limpio tras clasificar (anti-TOCTOU).
+  No se usa detección de copias (`--find-copies`/`--find-copies-harder` eliminados); si Git
+  reporta `C` pasa a `full`, y se conserva `--find-renames` clasificando ambos extremos.
+  Cualquier mezcla `docs`+`instructions`, configuración/código no `.md`, ruta desconocida que
+  no sea Markdown documental (cualquier `.md` no protegido y no funcional es `docs`), modos
+  distintos de blob regular (`120000`, `160000`, `T`), blobs binarios (`-` en `--numstat`) o
+  con `NUL`, SHA abreviados, malformados o inesperados (`--raw --no-abbrev` exige 40 hex y
+  SHA nulo solo en el lado ausente de `A`/`D`), registros `--numstat` inválidos o discrepantes
+  con `--raw`, base divergente (no ancestro en comparación directa o push), comparación no
   verificable o `--full` selecciona `full` (baseline, tipos/build, API/SQLite y E2E).
   No existen banderas ni perfiles manuales nuevos (`--profile` no existe). El perfil de
   venue CI (`docs|fast|full`) no cambia: las PR hacia `main`/`test` siguen en `fast` para

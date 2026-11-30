@@ -745,7 +745,7 @@ class CiClassifierTests(unittest.TestCase):
                 self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', event, 'refs/pull/10/merge'), 'full')
                 self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', event), 'full')
 
-    def test_modes_binaries_symlinks_gitlinks_and_harder_copies(self):
+    def test_modes_binaries_symlinks_gitlinks_and_copies(self):
         # NUL byte in templates/example.md -> full.
         nul_path = self.root / 'templates/example.md'
         nul_path.parent.mkdir(parents=True, exist_ok=True)
@@ -767,19 +767,161 @@ class CiClassifierTests(unittest.TestCase):
         self.git('update-index', '--add', '--cacheinfo', '160000,' + self.base + ',templates/sub.md')
         gitlink_head = self.commit(stage=False)
         self.assertEqual(self.classify(gitlink_head, tc_head), 'full')
-        # Copy from intact source.json to templates/copied.md -> full (via --find-copies-harder).
-        content = '\n'.join(f'line {i} intact source content for copy detection' for i in range(20)) + '\n'
-        self.write('source.json', content)
+        # Copy (C) reported by Git -> full (both in raw/name-status parsers and via git diff output).
+        sha_a = 'a' * 40
+        sha_b = 'b' * 40
+        copy_raw = f':100644 100644 {sha_a} {sha_b} C100\0specs/backlog/a.md\0specs/backlog/b.md\0'.encode()
+        self.assertEqual(POLICY['raw_record_paths_and_blobs'](copy_raw), (None, None))
+        self.assertEqual(POLICY['classify_records'](b'C100\0specs/backlog/a.md\0specs/backlog/b.md\0'), 'full')
+        self.write('specs/backlog/copy-src.md', 'source doc\n')
         copy_base = self.commit()
-        self.write('templates/copied.md', content)
+        self.write('specs/backlog/copy-dst.md', 'source doc\n')
         copy_head = self.commit()
-        self.assertEqual(self.classify(copy_head, copy_base), 'full')
-        # Copy from intact docs file to templates/copied-doc.md -> full.
-        self.write('specs/backlog/source-doc.md', content)
-        doc_copy_base = self.commit()
-        self.write('templates/copied-doc.md', content)
-        doc_copy_head = self.commit()
-        self.assertEqual(self.classify(doc_copy_head, doc_copy_base), 'full')
+        ns_globals = POLICY['changed_paths'].__globals__
+        orig_git = ns_globals['git']
+        def copy_reporting_git(root, *args):
+            out = orig_git(root, *args)
+            if args[:2] == ('diff', '--raw'):
+                return copy_raw
+            return out
+        ns_globals['git'] = copy_reporting_git
+        try:
+            self.assertEqual(self.classify(copy_head, copy_base), 'full')
+        finally:
+            ns_globals['git'] = orig_git
+
+    def test_merge_tree_exclusive_code_is_full_and_fast(self):
+        merge = ('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '--no-commit')
+        self.git('switch', '-qc', 'docs-only-pr')
+        self.write('specs/backlog/pr-doc.md', 'only product doc in PR head\n')
+        docs_head = self.commit()
+        self.git('switch', '-q', 'main')
+        base = self.git('rev-parse', 'HEAD').decode().strip()
+        self.git(*merge, 'docs-only-pr')
+        self.write('apps/merge.ts', 'export const fromMergeTree = true;\n')
+        self.git('add', 'apps/merge.ts')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'commit', '-qm', 'evil merge')
+        pr_event = {'pull_request': {'base': {'ref': 'main', 'sha': base}, 'head': {'sha': docs_head}}}
+        self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', pr_event, 'refs/pull/11/merge'), 'full')
+        profile, paths = POLICY['ci_comparison'](self.root, 'pull_request', pr_event, 'refs/pull/11/merge')
+        self.assertEqual(profile, 'fast')
+        self.assertIn('apps/merge.ts', paths)
+
+    def test_divergent_base_and_instructions_event_fail_closed(self):
+        self.git('switch', '-qc', 'div-branch', self.base)
+        self.write('apps/api/div.ts', 'export const div = 1;\n')
+        div_base = self.commit()
+        self.git('switch', '-q', 'main')
+        self.write('specs/backlog/main-doc.md', 'doc\n')
+        doc_head = self.commit()
+        # Direct non-PR comparison with non-ancestor base -> full.
+        self.assertEqual(self.classify(doc_head, div_base), 'full')
+        self.assertEqual(self.classify(self.base, doc_head), 'full')
+        # Push event with non-ancestor before -> full / fast.
+        push_div = {'ref': 'refs/heads/main', 'before': div_base, 'after': doc_head}
+        self.assertEqual(POLICY['classify_event'](self.root, 'push', push_div, doc_head), 'full')
+        self.assertEqual(POLICY['ci_comparison'](self.root, 'push', push_div, doc_head)[0], 'fast')
+        # Instructions-only change: ancestor --base -> instructions; events -> full / fast.
+        self.write('AGENTS.md', 'operational instructions\n')
+        inst_head = self.commit()
+        self.assertEqual(self.classify(inst_head, doc_head), 'instructions')
+        self.assertEqual(self.classify(doc_head, self.base), 'docs')
+        push_inst = {'ref': 'refs/heads/main', 'before': doc_head, 'after': inst_head}
+        self.assertEqual(POLICY['classify_event'](self.root, 'push', push_inst, inst_head), 'full')
+        self.assertEqual(POLICY['ci_comparison'](self.root, 'push', push_inst, inst_head), ('fast', ['AGENTS.md']))
+        self.git('switch', '-qc', 'inst-pr', doc_head)
+        self.write('CLAUDE.md', 'pr instructions\n')
+        pr_inst_head = self.commit()
+        self.git('switch', '-q', 'main')
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '-qm', 'merge inst', 'inst-pr')
+        pr_inst = {'pull_request': {'base': {'ref': 'main', 'sha': doc_head}, 'head': {'sha': pr_inst_head}}}
+        self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', pr_inst, 'refs/pull/12/merge'), 'full')
+        self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', pr_inst, pr_inst_head), 'full')
+        self.assertEqual(POLICY['ci_comparison'](self.root, 'pull_request', pr_inst, 'refs/pull/12/merge'),
+                         ('fast', ['CLAUDE.md']))
+
+    def test_gitattributes_abbrev_nul_sha_and_numstat_validation(self):
+        # .gitattributes with *.md diff + default abbrev + NUL byte -> full.
+        self.write('.gitattributes', '*.md diff\n')
+        self.git('config', 'diff.abbrev', '7')
+        attr_base = self.commit()
+        nul_doc = self.root / 'specs/backlog/nul-attr.md'
+        nul_doc.parent.mkdir(parents=True, exist_ok=True)
+        nul_doc.write_bytes(b'# doc\0binary\n')
+        nul_head = self.commit()
+        self.assertEqual(self.classify(nul_head, attr_base), 'full')
+        # Abbreviated, malformed or unexpected SHAs in --raw -> full.
+        z40 = '0' * 40
+        sha_a = 'a' * 40
+        sha_b = 'b' * 40
+        bad_raws = [
+            f':000000 100644 {z40} abcdef1 A\0specs/backlog/a.md\0',
+            f':000000 100644 {sha_a} {sha_b} A\0specs/backlog/a.md\0',
+            f':100644 000000 {sha_a} {sha_b} D\0specs/backlog/a.md\0',
+            f':100644 100644 {z40} {sha_b} M\0specs/backlog/a.md\0',
+            f':100644 100644 {"A" * 40} {sha_b} M\0specs/backlog/a.md\0',
+            f':100644 100644 {sha_a} {z40} R100\0specs/backlog/a.md\0specs/backlog/b.md\0',
+        ]
+        for raw in bad_raws:
+            with self.subTest(raw=raw):
+                self.assertEqual(POLICY['raw_record_paths_and_blobs'](raw.encode()), (None, None))
+        # Invalid numstat records -> rejected.
+        bad_numstats = [
+            b'',
+            b'abc\t0\tspecs/backlog/a.md\0',
+            b'1\t-\tspecs/backlog/a.md\0',
+            b'-\t-\tspecs/backlog/a.md\0',
+            b'1\t0\tspecs/backlog/a.md',
+            b'1\t0\t\0',
+            b'1\t0\t\0specs/backlog/a.md\0',
+        ]
+        for ns in bad_numstats:
+            with self.subTest(ns=ns):
+                self.assertIsNone(POLICY['numstat_records'](ns))
+                self.assertTrue(POLICY['numstat_has_binary'](ns))
+        # raw/numstat path mismatch -> full.
+        self.write('specs/backlog/clean.md', 'clean\n')
+        clean_head = self.commit()
+        ns_globals = POLICY['changed_paths'].__globals__
+        orig_git = ns_globals['git']
+        def mismatched_git(root, *args):
+            out = orig_git(root, *args)
+            if args[:2] == ('diff', '--numstat'):
+                return b'1\t0\tspecs/backlog/other.md\0'
+            return out
+        ns_globals['git'] = mismatched_git
+        try:
+            self.assertEqual(self.classify(clean_head, nul_head), 'full')
+        finally:
+            ns_globals['git'] = orig_git
+
+    def test_merge_ref_toctou_head_change_fails_closed(self):
+        self.git('switch', '-qc', 'toctou-pr')
+        self.write('specs/backlog/toctou.md', 'doc\n')
+        pr_head = self.commit()
+        self.git('switch', '-q', 'main')
+        base = self.git('rev-parse', 'HEAD').decode().strip()
+        self.git('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
+                 '-c', 'commit.gpgsign=false', 'merge', '--no-ff', '-qm', 'merge toctou', 'toctou-pr')
+        merge_head = self.git('rev-parse', 'HEAD').decode().strip()
+        pr_event = {'pull_request': {'base': {'ref': 'main', 'sha': base}, 'head': {'sha': pr_head}}}
+        ns_globals = POLICY['classify_event'].__globals__
+        orig_changed = ns_globals['changed_paths']
+        def mutating_changed_paths(root, b, h, **kw):
+            res = orig_changed(root, b, h, **kw)
+            self.git('update-ref', 'HEAD', base)
+            return res
+        ns_globals['changed_paths'] = mutating_changed_paths
+        try:
+            self.assertEqual(POLICY['classify_event'](self.root, 'pull_request', pr_event, 'refs/pull/13/merge'), 'full')
+            self.git('update-ref', 'HEAD', merge_head)
+            with self.assertRaises(ValueError):
+                POLICY['ci_comparison'](self.root, 'pull_request', pr_event, 'refs/pull/13/merge')
+        finally:
+            ns_globals['changed_paths'] = orig_changed
 
 
 

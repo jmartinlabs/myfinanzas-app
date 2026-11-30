@@ -66,9 +66,9 @@ def test_coverage(output, kind, expected_filtered=0):
 def classification(args):
     if args.full:
         return 'full'
-    head = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    actual_head = head.stdout.decode().strip() if head.returncode == 0 else None
+    head_before = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    actual_head = head_before.stdout.decode().strip() if head_before.returncode == 0 else None
     command = ['classify']
     if args.base is not None:
         command.extend(['--base', args.base])
@@ -84,11 +84,15 @@ def classification(args):
     if code != 0 or value not in ('docs', 'instructions', 'full'):
         raise VerificationError('Shared classifier failed or returned an invalid result.')
     if value in ('docs', 'instructions'):
-        # The comparison cannot authorize omission over a different local snapshot.
+        # Re-read HEAD and working tree after classification to prevent TOCTOU.
+        head_after = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT,
+                                    stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        actual_after = head_after.stdout.decode().strip() if head_after.returncode == 0 else None
         status = subprocess.run(['git', 'status', '--porcelain=v1', '-z', '--untracked-files=all'],
                                 cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        if (status.returncode or status.stdout or head.returncode or
-                not actual_head or (args.head is not None and actual_head != args.head)):
+        if (head_before.returncode or not actual_head or head_after.returncode or not actual_after or
+                actual_after != actual_head or (args.head is not None and actual_after != args.head) or
+                status.returncode or status.stdout):
             return 'full'
     return value
 
