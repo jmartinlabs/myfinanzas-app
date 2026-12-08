@@ -49,9 +49,7 @@ class ValidationTests(unittest.TestCase):
  def test_agents_requires_project_rules(self):
   self.change('AGENTS.md','(specs/project-rules.md)','(README.md)'); self.assertRule('agents')
  def test_thin_agents(self):
-  self.change('AGENTS.md','# Agent','# Agent'+'\n'*70); self.assertRule('agents')
- def test_prompt(self):
-  self.change('NEW_PROJECT_PROMPT.md','[PROJECT_NAME]','Name'); self.assertRule('prompt')
+  self.change('AGENTS.md','# Instrucciones de agente','# Instrucciones de agente'+'\n'*70); self.assertRule('agents')
  def test_secrets(self):
   self.neutralize_readme_headings()
   self.append('README.md','\n'+'gh'+'p_'+'a'*36+'\n'); self.assertRule('secrets')
@@ -80,18 +78,21 @@ class ValidationTests(unittest.TestCase):
   self.neutralize_readme_headings()
   self.append('README.md','\n'+'/'+'home/example/project'+'\n'); self.assertRule('portability')
  def test_neutrality(self):
-  self.change('AGENTS.md','# Agent','# Agent\nAll projects must use ExampleStack.'); self.assertRule('neutrality')
+  self.change('AGENTS.md','# Instrucciones de agente','# Instrucciones de agente\nAll projects must use ExampleStack.'); self.assertRule('neutrality')
  def test_coordination_obligations(self):
   # Structural drift guards only, not a claim that real clients followed the rules.
   cases = (
    ('specs/project-rules.md', 'revisión técnica independiente'),
    ('specs/project-rules.md', 'UNRUN'),
-   ('specs/project-rules.md', 'invoke_subagent'),
    ('specs/project-rules.md', 'Dev32/PR30'),
+   ('specs/project-rules.md', 'sin sustituirlo'),
+   ('specs/project-rules.md', 'no se cambia automáticamente'),
+   ('specs/methodology/approvals.md', 'Merge de cada PR'),
    ('specs/methodology/approvals.md', 'Publicación de rama y PR'),
    ('specs/methodology/approvals.md', 'No se necesita otra aprobación de'),
    ('specs/methodology/approvals.md', 'Nunca activar auto-merge'),
-   ('specs/methodology/myfinanzas-coordination.md', 'nunca auto-merge'),
+   ('specs/methodology/myfinanzas-coordination.md', 'Kitchen Ticket IN'),
+   ('specs/methodology/myfinanzas-coordination.md', 'sin sustitución'),
   )
   for name,token in cases:
    with self.subTest(name=name,token=token):
@@ -99,6 +100,15 @@ class ValidationTests(unittest.TestCase):
     self.assertIn(token,original)
     try:
      p.write_text(original.replace(token,'REMOVED'))
+     self.assertRule('coordination')
+    finally:
+     p.write_text(original)
+ def test_approvals_rejects_documental_merge_exception(self):
+  for forbidden in ('Merge documental no normativo', 'no requiere aprobación individual'):
+   with self.subTest(forbidden=forbidden):
+    p=self.root/'specs/methodology/approvals.md'; original=p.read_text()
+    try:
+     p.write_text(original+f'\n{forbidden}\n')
      self.assertRule('coordination')
     finally:
      p.write_text(original)

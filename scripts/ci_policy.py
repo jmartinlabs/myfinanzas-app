@@ -22,16 +22,14 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 PROTECTED_NAMES = {
     'agents.md', 'claude.md', 'skill.md', 'instructions.md',
-    'new_project_prompt.md',
 }
 PROTECTED_PATHS = {
     'specs/readme.md',
     'specs/project-rules.md',
     'docs/claude_code.md',
-    'docs/guia_visual_orquestacion.md',
 }
 PROTECTED_PREFIXES = (
-    '.agents/', '.claude/', 'templates/',
+    '.agents/', '.claude/',
     'specs/methodology/', 'specs/guidelines/',
 )
 # Markdown consumed by the application/build or harness. Non-Markdown paths are
@@ -40,7 +38,6 @@ FUNCTIONAL_PREFIXES = (
     'apps/', 'packages/', 'tests/', 'scripts/', '.github/', 'specs/fixtures/',
     'build/', 'dist/',
 )
-PROMPT_BACKUP = re.compile(r'prompt_backup.*\.md$')
 DEPLOY_TAG = re.compile(
     r'refs/tags/deploy-test-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')
 
@@ -57,7 +54,7 @@ def docs_path(path):
     name = parts[-1].lower()
     if not lower.endswith('.md'):
         return False
-    if (name in PROTECTED_NAMES or PROMPT_BACKUP.fullmatch(name)
+    if (name in PROTECTED_NAMES
             or lower in PROTECTED_PATHS
             or any(lower.startswith(prefix) for prefix in PROTECTED_PREFIXES)
             or any(lower.startswith(prefix) for prefix in FUNCTIONAL_PREFIXES)):
@@ -72,10 +69,10 @@ def docs_path(path):
 APPLICATION_ONLY = ('apps/', 'tests/')
 # Harness contract inputs owned by no single suite: instructions, templates,
 # methodology and the harness scripts themselves always select every suite.
-CONTRACT_INPUTS = ('templates/', '.agents/', 'specs/methodology/', 'specs/guidelines/',
+CONTRACT_INPUTS = ('.agents/', 'specs/methodology/', 'specs/guidelines/',
                    'specs/project-rules.md', 'AGENTS.md', 'CLAUDE.md', 'scripts/', '.claude/', '.opencode/', '.gitignore')
 HARNESS_INPUTS = (
-    ('test-validator', ('README.md', 'NEW_PROJECT_PROMPT.md', 'docs/', '.codex/',
+    ('test-validator', ('README.md', 'docs/',
                         '.github/workflows/', 'specs/README.md')),
     ('test-checks', ('package.json', 'bun.lock', 'apps/api/package.json',
                      'apps/web/package.json', '.github/workflows/', 'specs/methodology/ci-policy.md')),

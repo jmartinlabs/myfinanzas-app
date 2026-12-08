@@ -87,7 +87,7 @@ Fuente: autorización expresa del usuario para integrar PR #5, 2026-10-20.
 - Excel v5.11 sigue siendo fuente de verdad hasta la migración definitiva autorizada;
   la app solo pasa a maestro después del proceso P7. Nunca doble escritura.
 
-## Autorización vigente de STEP 5 — E1.1
+## Autorización histórica de STEP 5 — E1.1
 Fuente: solicitud expresa del usuario, 2026-10-20, posterior al merge de PR #5.
 Se autoriza especificar Saldos y atributos de control, proponer DT1/DT2/DT6 y preparar
 rama/PR exclusivamente documental. [Ronda inicial](01-saldos-control-brainstorming.md)
@@ -129,7 +129,7 @@ inspección de un prototipo gráfico externo. Esperar aprobación final de PR #6
 completa; sin merge, componentes, pantallas, CSS, SQL, migraciones o E1.2.
 
 
-## Revisión vigente M2 — switches y tema claro — 2026-10-21
+## Revisión histórica M2 — switches y tema claro — 2026-10-21
 Decisión posterior aprobada por el usuario: sustituye controles segmentados y exigencia
 anterior de interacción manual en cada Sí/No. [Contrato](01-saldos-control-specification.md)
 y [guía UI](guidelines/ui.md): tres switches No/false por defecto en alta; POST ordinario
@@ -143,7 +143,7 @@ Activa, Finalidad/Objetivo opcionales y S000 protegido permanecen sin cambios.
 Solo documentación/PR/checks; sin merge, código, CSS, SQL, migraciones o E1.2.
 
 
-## Autorización de desarrollo vigente — 2026-10-21
+## Autorización de desarrollo histórica — 2026-10-21
 STEP 5 y diseño E1.1 aprobados e integrados mediante PR #6/main ebfe75b. Usuario autoriza
 STEP 7/$dev 01 y seis bloques del plan en feat/e1-1-saldos: seguimiento/Handoff,
 persistencia/acceso/backups, primer recorrido, gestión completa, recuperación/UX y PR.
@@ -157,11 +157,11 @@ integra el catálogo ficticio con altas/ediciones/estados, MFA y copias locales,
 Los textos anteriores de «sin implementación» registran la fase documental original.
 No son un permiso para nuevos módulos: E1.2 y motores posteriores siguen excluidos.
 Excel v5.11 sigue como maestro, sin datos reales ni despliegue. E1.1 implementado e integrado. STEP 8 completado e integrado mediante PR #8 tras aprobación expresa sobre f4ff3e2;
-[cierre de las ocho etapas iniciales](dev-skill-consolidation.md). Skills spec/dev
+cierre de las ocho etapas iniciales (historial Git, `dev-skill-consolidation.md` retirado). Skills spec/dev
 preparadas para reutilizarse. Esperar autorización; no iniciar E1.2 ni desplegar.
 
 
-## Autorización vigente — especificación E1.2 / $spec 02
+## Autorización histórica — especificación E1.2
 Usuario autoriza el 2026-10-21 continuar tras las ocho etapas iniciales cerradas
 (main 2bc92e9). Solo especificación de clasificación: rama spec/02-clasificacion,
 [brainstorming reanudable](02-clasificacion-brainstorming.md). Ronda 1 confirmada
@@ -230,7 +230,7 @@ y 3 contratos futuros, sin pruebas de E1.3 ejecutadas. PR #12 permanece Draft;
 siguiente acción: aprobación final y autorización dev 03, sin implementación/merge.
 
 
-## E1.3 vigente — desarrollo autorizado
+## E1.3 histórica — desarrollo autorizado
 Especificación/diseños aprobados por usuario sobre bf3f2eb, PR #12 integrada (179942e).
 Implementación local/ficticia en rama independiente; [progreso](03-ciclos-financiados-progress.md)
 y [testplan](03-ciclos-financiados-testplan.md) son la evidencia vigente.
@@ -238,7 +238,7 @@ y [testplan](03-ciclos-financiados-testplan.md) son la evidencia vigente.
 Siguiente paso: revisión de implementación, sin merge automático, E2.1 ni despliegue.
 
 
-## Estado vigente — E1.3 integrada; spec 04 autorizado
+## Estado histórico — E1.3 integrada; spec 04 autorizado
 E1.3 completada e integrada PR #13 (ff9d18d), aprobación expresa del usuario sobre
 ce4dadb; CI previa doble y posterior main SUCCESS verificadas. 21 criterios actuales,
 AC-11/23/24 conservados como contratos futuros. Este registro sustituye estados de
@@ -284,7 +284,7 @@ no altera Q1–Q6. Sin autorización de merge de PR funcional, E1.5, datos reale
 Excel v5.11 sigue maestro. Próxima acción: revisión de Álex de implementación/CI/capturas.
 
 
-## Estado vigente — E1.4 cerrada; spec 05 autorizado
+## Estado histórico — E1.4 cerrada; spec 05 autorizado
 E1.4 integrada en b51b89b (PR #15), cierre documental integrado en a693aeb (PR #16),
 CI posterior SUCCESS; 29 criterios verificados y AC-30–33 conservados como futuros.
 Usuario autoriza exclusivamente especificación/diseño E1.5 y publicación en PR Draft.
@@ -324,7 +324,7 @@ Próxima acción: auditoría de Álex de la PR funcional. Sin merge automático,
 datos reales, Excel modificado ni despliegue; Excel v5.11 continúa maestro.
 
 
-## Autorización vigente — especificación y desarrollo técnico 31
+## Autorización histórica — especificación y desarrollo técnico 31
 
 El 2026-10-21 el usuario aprueba íntegramente D1–D4 y AC-01–33 tras revisión con
 Álex, y autoriza `$dev 31` al cerrar `$spec`. [Contrato](31-sqlite-produccion-specification.md)

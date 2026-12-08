@@ -1,5 +1,7 @@
 # Change-aware CI contract for derived projects
 
+> **Nota de idioma y procedencia.** Este contrato portable se conserva en su idioma original como referencia upstream. Las reglas propias de MyFinanzas, su estado vigente y sus gates están en español en la sección «MyFinanzas — local-first vigente»; este documento no introduce reglas específicas de proveedor o modelo.
+
 Bootstrap implements this contract in the generated project harness. This template
 keeps its own lightweight validation workflow; it has no application stack to test.
 The local-first policy below applies to derived projects without adding a new Skill,
@@ -100,7 +102,7 @@ unchanged evidence only with an explicit equivalence rationale verified independ
 Missing, stale, inaccessible or incompatible evidence blocks integration even if CI is green.
 The fast CI gate does not attest that local QA ran. Keep explicit merge approval; no
 repository-controlled PASS file, client hook or successful check substitutes for it.
-Codex and Claude Code follow this same canonical policy through their existing adapters;
+Compatible clients follow this same canonical policy through their native mechanisms;
 do not make correctness depend on optional lifecycle hooks or a particular client.
 
 ## Canonical verification entry point
@@ -261,9 +263,9 @@ relaja, solo cambia *cuándo* se ejecuta. Perfiles vigentes: `docs`, `fast`, `fu
   `scripts/ci_policy.py` (`HARNESS_INPUTS` por suite, `CONTRACT_INPUTS` transversales y
   `APPLICATION_ONLY`) y no crea un segundo clasificador: usa el mismo `ci_comparison`
   que decide el perfil. Un diff limitado a `apps/` o `tests/` no ejecuta ninguna
-  regresión del harness; `templates/`, `.agents/`, `specs/methodology/`,
+  regresión del harness; `.agents/`, `specs/methodology/`,
   `specs/guidelines/`, `AGENTS.md`, `CLAUDE.md` o `scripts/` ejecutan todas; `.github/`,
-  `docs/`, `.codex/`, `package.json`, `bun.lock` o `infra/` seleccionan solo las suites
+  `docs/`, `package.json`, `bun.lock` o `infra/` seleccionan solo las suites
   que los declaran. Una ruta no declarada, un evento ilegible, una comparación no
   verificable, un árbol de trabajo sucio o un clasificador que falle ejecutan **todas**
   (fail-closed). La selección se anuncia en el log
@@ -388,19 +390,17 @@ relaja, solo cambia *cuándo* se ejecuta. Perfiles vigentes: `docs`, `fast`, `fu
   propia SPEC y regresiones antes de aplicarse.
 - **Documentación (actualización 2026-10-28):** `docs` admite cualquier `.md` de
   documentación en cualquier directorio, sin allowlist de familias. Se excluyen siempre
-  `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `instructions.md`, `NEW_PROJECT_PROMPT.md`,
-  `PROMPT_BACKUP*.md`, `.agents/`, `.claude/`, `templates/`, `specs/methodology/`,
-  `specs/guidelines/`, `specs/README.md`, `docs/CLAUDE_CODE.md`,
-  `docs/GUIA_VISUAL_ORQUESTACION.md` y cualquier Markdown funcional bajo `apps/`,
-  `packages/`, `tests/`, `scripts/`, `.github/`, `specs/fixtures/`, `build/` o `dist/`.
+  `AGENTS.md`, `CLAUDE.md`, `SKILL.md`, `instructions.md`, `.agents/`, `.claude/`,
+  `specs/methodology/`, `specs/guidelines/`, `specs/README.md`, `docs/CLAUDE_CODE.md` y
+  cualquier Markdown funcional bajo `apps/`, `packages/`, `tests/`, `scripts/`,
+  `.github/`, `specs/fixtures/`, `build/` o `dist/`.
   Mezclar documentación con código/configuración conserva el perfil de mayor riesgo;
   renombrados y eliminaciones se evalúan en ambos extremos. Non-Markdown, rutas
   desconocidas y clasificación incierta siguen siendo `full`. Limitación conocida
-  (2026-10-28): `validate-template` comprueba enlaces en `AGENTS.md`, `README.md`,
-  `NEW_PROJECT_PROMPT.md`, `specs/**`, `templates/**` y `.agents/skills/**`; cualquier
-  `.md` admitido fuera de esas rutas (por ejemplo `docs/`, `infra/` o un futuro
-  `CONTRIBUTING.md`) aún no tiene comprobación completa de enlaces relativos. Se
-  registra como cobertura pendiente y no reduce el baseline actual.
+  (2026-10-28): `validate-template` comprueba enlaces en `AGENTS.md`, `CLAUDE.md`,
+  `README.md` y `specs/**`; cualquier `.md` admitido fuera de esas rutas (por ejemplo
+  `docs/`, `infra/` o un futuro `CONTRIBUTING.md`) aún no tiene comprobación completa de
+  enlaces relativos. Se registra como cobertura pendiente y no reduce el baseline actual.
 - `fast` es el perfil de PR y no depende de las rutas: cualquier cambio no documental
   (TS/TSX, API, persistencia, migraciones, infra, dependencias, harness, instrucciones,
   rutas nuevas o desconocidas) ejecuta baseline + typecheck + build + suite web. La
@@ -429,9 +429,9 @@ relaja, solo cambia *cuándo* se ejecuta. Perfiles vigentes: `docs`, `fast`, `fu
   entorno Linux/glibc para los logs declarados en `--linux-required`. No prueba la
   autenticidad del log: QA sigue leyendo la salida cruda. El gate rápido **no**
   autentica pruebas locales; no se añade un registro ni hook.
-- Codex lee AGENTS/Skills; Claude Code importa AGENTS y delega en las mismas Skills.
-  No cambia ningún adaptador ni se depende de hooks opcionales. Protección de main
-  requiere verificación y autorización separada; el nombre required no la configura.
+- Los clientes compatibles leen AGENTS.md/CLAUDE.md y las mismas instrucciones; no se
+  depende de hooks opcionales. Protección de main requiere verificación y autorización
+  separada; el nombre required no la configura.
 
 ### Historia de adopción — selección CI anterior sustituida
 

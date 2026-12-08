@@ -176,8 +176,7 @@ No basta la extensión Markdown; nombres de instrucciones protegidos, guías, me
 y harness son full. El validador soporta
 una receta JSON (subconjunto YAML) cerrada, no expresiones/YAML arbitrarios; sintaxis
 no reconocida falla visiblemente. No se añaden dependencias Python ni de aplicación.
-La revisión independiente y los resultados de esta entrega se conservan en
-[adopción](../methodology/orchestration-adoption.md#contrato-ci-v260--primera-entrega-local).
+La revisión independiente y los resultados de esta entrega se conservan en el historial Git.
 
 
 ## Cobertura E1.2 en revisión
@@ -316,17 +315,13 @@ registro; solo exige Linux/glibc para los logs declarados. Su modo
 revisado —con veredicto favorable— para reutilizar su QA; no sustituye la lectura de la
 salida cruda ni convierte un PASS declarado en evidencia. Al cierre enlazar un checkpoint
 vigente con SHA/PR/evidencias, conservando historia.
-Contrato portable y clientes externos (`../methodology/dynamic-agents.md#preflight-and-context` en `agentic-harness-plugin`);
-[desviaciones/procedencia](../methodology/orchestration-adoption.md#harness-v280--adopción-local).
 
 ## Coordinación v2.14.0 selectiva — publicación y continuidad
 
-Cambios metodológicos: validar enlaces, contratos de Skills, guardas y regresiones
+Cambios metodológicos: validar enlaces, contratos documentales, guardas y regresiones
 negativas; el diff no toca aplicación, SQL, dependencias ni workflow. `python3 scripts/verify`
 sigue siendo la entrada única: baseline siempre, y full cuando el clasificador lo exija
 por tocar metodología/scripts. Un check fallido y corregible dentro del alcance se
 investiga y repite antes de cerrar; no se declara PASS sin comando, entorno, candidato y
 evidencia. La publicación autorizada de rama/PR no autoriza merge y no sustituye la CI
-Linux obligatoria del SHA candidato. Estados, retorno manual y cierre en
-clientes externos (`../methodology/dynamic-agents-external-clients.md` en `agentic-harness-plugin`); procedencia y límites en
-[adopción](../methodology/orchestration-adoption.md#adaptación-selectiva-v2140--2026-10-26).
+Linux obligatoria del SHA candidato.

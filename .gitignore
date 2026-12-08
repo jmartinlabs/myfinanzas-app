@@ -27,12 +27,8 @@ dist/
 *.qif
 playwright-report/
 test-results/
-# Legacy private model-selector files: inert after #521, ignored so a leftover local copy is never committed
-.agents/models.local.yaml
-.agents/models.catalog.local.json
-.agents/models.manifest.local.json
-.codex/agents/models-local-*.toml
-.claude/agents/models-local-*.md
+
+# Configuración local de OpenCode; puede contener credenciales y nunca se versiona
 .opencode/opencode.json
 
 # Permisos locales por usuario de Claude Code; nunca se versionan

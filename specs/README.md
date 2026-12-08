@@ -1,9 +1,9 @@
-## Estado metodológico vigente — v2.2.0
+## Estado metodológico vigente — Watsabi 1.0
 
-Adopción de `agentic-harness-plugin` v2.2.0 (tag `v2.2.0`, SHA `6c97c30`), sin reinicializar la aplicación ni reabrir decisiones funcionales.
-La metodología común vive en el plugin global `agentic-harness-plugin`; este repositorio conserva únicamente sus deltas y reglas locales en [coordinación local](methodology/myfinanzas-coordination.md) y [reglas del proyecto](project-rules.md). Merge y desarrollo conservan sus gates separados.
+Adopción limpia de Watsabi 1.0, sin reinicializar la aplicación ni reabrir decisiones funcionales.
+La metodología común vive en Watsabi (`wtsb-int-kitchen-rules`, Recipes, `wtsb-int-your-next-mission` y roles); este repositorio conserva únicamente sus deltas y reglas locales en [coordinación local](methodology/myfinanzas-coordination.md) y [reglas del proyecto](project-rules.md). Merge y desarrollo conservan sus gates separados.
 El estado operativo y el gate de fase viven en los **estados nativos de las Issues** en GitHub; Project #4 y el histórico [tablero](epic-board.md) son solo archivo histórico y no reflejan el estado actual ni autorizan fases.
-Entrada de verificación v2.7.0 conservada, sin cambiar CI. Los estados inferiores son historia.
+Entrada de verificación local/CI conservada, sin cambiar CI. Los estados inferiores son historia.
 
 # Document ownership and workflow
 
@@ -13,13 +13,11 @@ Spec07 E2.1 y wireframes aprobados e integrados PR37/c04dc07; dev07 autorizado.
 Implementación y verificaciones en [progress07](07-ciclos-operacion-progress.md),
 con gate global API pendiente; sin merge de implementación ni despliegue.
 Referencia única v5.11(7) candidata, no estable. La cronología inferior es histórica.
-Coordinación vigente mediante el plugin global `agentic-harness-plugin` v2.2.0 (`$orchestrate` y `$work-issue` sobre estados nativos de GitHub),
-[contrato local](methodology/myfinanzas-coordination.md), [reglas del proyecto](project-rules.md), [tablero histórico](epic-board.md),
-[evidencia/procedencia](methodology/orchestration-adoption.md). No reinicializar.
+Coordinación vigente mediante Watsabi 1.0 sobre estados nativos de GitHub,
+[contrato local](methodology/myfinanzas-coordination.md), [reglas del proyecto](project-rules.md) y [tablero histórico](epic-board.md). No reinicializar.
 
 Contrato CI vigente: [local-first](methodology/ci-policy.md#myfinanzas--local-first-vigente-2026-10-27),
-entrada local/CI `python3 scripts/verify`; adopción publicada en PR #86, pendiente de CI/QA Linux y aprobación.
-Procedencia y alcance en [adopción](methodology/orchestration-adoption.md#harness-v270--adaptación-en-curso).
+entrada local/CI `python3 scripts/verify`.
 
 ## Cronología conservada
 
@@ -34,10 +32,10 @@ outside the repository and have not been inspected by Codex. The functional spec
 attachment has been read; its [sanitized reference](functional-reference-v5.11.md) informs
 the [approved STEP 4 roadmap](roadmap.md): four epics and 30 functional increments,
 not necessarily 30 sprints or PRs. STEP 4 is complete. STEP 5 E1.1 is approved and merged (PR #6, main ebfe75b).
-Handoff is complete; the reusable spec Skill covers STEP 6. STEP 7 `$dev 01` E1.1 is implemented and integrated via approved PR #7
+Handoff is complete; the reusable spec Skill covers STEP 6. STEP 7 desarrollo 01 E1.1 is implemented and integrated via approved PR #7
 for local fictional Saldos only; later financial engines remain pending. Follow [progress](01-saldos-control-progress.md) and
 [43 acceptance checks](01-saldos-control-testplan.md). PR #7 was expressly approved after review of 4f7cdda on 2026-10-21.
-STEP 8 is complete and integrated via approved PR #8: [dev Skill consolidation and eight-step closure](dev-skill-consolidation.md).
+STEP 8 is complete and integrated via approved PR #8 (dev Skill consolidation and eight-step closure, retired in Git history).
 All eight initialization steps are closed; existing spec/dev Skills are ready for reuse.
 E1.2 spec/design approved via PR #10 (0c7a87e); dev 02 local/fictional authorized.
 See [progress 02](02-clasificacion-progress.md) and [testplan 02](02-clasificacion-testplan.md);
@@ -55,7 +53,6 @@ in [brainstorming](01-saldos-control-brainstorming.md); no decisions reopened.
 | Document | Owns | Created/updated by |
 | --- | --- | --- |
 | `project.md` | Purpose, users, problem, scope and references | init-project stage 1 |
-| `dev-skill-consolidation.md` | STEP 8 lessons, retained behavior and eight-step closure proposal | STEP 8 |
 | `setup-progress.md` | Stage status, decision links, pending questions, next action | init-project |
 | `guidelines/architecture.md` | Canonical approved technology and boundary decisions with rationale | init-project / dev |
 | `guidelines/ui.md` | Applicable interface conventions or explicit not-applicable reason | init-project / dev |
@@ -74,7 +71,7 @@ in [brainstorming](01-saldos-control-brainstorming.md); no decisions reopened.
 Use two-digit identifiers (01–99) and lowercase hyphenated slugs. Allocate the next
 unused number; never overwrite a document belonging to another feature. Beyond 99,
 ask for an agreed migration rather than silently changing the naming scheme.
-Templates live in the global `agentic-harness-plugin` (`templates/`); copy them without overwriting existing work.
+Templates and coordination procedures live in the installed Watsabi package (`watsabi`); copy or apply them without overwriting existing work.
 Recommendations are proposals, not approvals. Record approval source/date at its canonical
 location. Setup progress links to decisions instead of duplicating their text.
 

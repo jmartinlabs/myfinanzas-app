@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portable structural validation for MyFinanzas project-owned harness files."""
+"""Portable structural validation for MyFinanzas project-owned instruction and configuration files."""
 from pathlib import Path
 import re
 import runpy
@@ -7,7 +7,7 @@ import sys
 from urllib.parse import unquote, urlsplit
 
 REQUIRED = (
-    'AGENTS.md', 'CLAUDE.md', 'README.md', 'NEW_PROJECT_PROMPT.md', '.gitignore',
+    'AGENTS.md', 'CLAUDE.md', 'README.md', '.gitignore',
     '.github/workflows/validate.yml', 'specs/README.md', 'specs/project-rules.md',
     'specs/methodology/myfinanzas-coordination.md', 'specs/methodology/approvals.md',
     'specs/methodology/ci-policy.md', '.claude/settings.json',
@@ -56,7 +56,7 @@ def validate(root):
         if not (root / name).is_file() or not (root / name).stat().st_size:
             fail('structure', f'missing or empty {name}')
 
-    docs = [root / n for n in ('AGENTS.md', 'CLAUDE.md', 'README.md', 'NEW_PROJECT_PROMPT.md') if (root / n).is_file()]
+    docs = [root / n for n in ('AGENTS.md', 'CLAUDE.md', 'README.md') if (root / n).is_file()]
     docs.extend((root / 'specs').rglob('*.md'))
     for p in docs:
         s = text(p)
@@ -111,15 +111,7 @@ def validate(root):
     if 'The user talks only to the orchestrator' not in agents:
         fail('orchestrator-only', 'AGENTS.md must state that the user talks only to the orchestrator')
 
-    s = read('NEW_PROJECT_PROMPT.md')
-    m = re.search(r'```text\n(.*?)\n```', s, re.S)
-    tokens = ('[PROJECT_NAME]', '[SHORT_DESCRIPTION]', 'https://github.com/', 'independent', 'AGENTS.md',
-              '$init-project', 'specs/setup-progress.md', 'owner', 'visibility', 'authorization', 'planning',
-              '$spec', '$dev')
-    if not m or any(t.lower() not in m[1].lower() for t in tokens):
-        fail('prompt', 'incomplete copyable prompt')
-
-    safety = docs + [root / n for n in ('PROMPT_BACKUP.md', 'PROMPT_BACKUP_COMPLETE.md', '.gitignore',
+    safety = docs + [root / n for n in ('.gitignore',
                                         '.github/workflows/validate.yml', 'scripts/validate-template',
                                         'scripts/test-validator') if (root / n).is_file()]
     patterns = (
@@ -163,20 +155,23 @@ def validate(root):
 
     for name, req_tokens in {
         'specs/project-rules.md': (
-            'revisión técnica independiente', 'tweak', 'UNRUN', 'qa-review',
-            'invoke_subagent', 'Dev32/PR30', 'auto-merge',
+            'revisión técnica independiente', 'UNRUN', 'qa', 'review',
+            'Dev32/PR30', 'auto-merge', 'sin sustituirlo', 'no se cambia automáticamente',
         ),
         'specs/methodology/approvals.md': (
-            'Publicación de rama y PR', 'No se necesita otra aprobación de', 'Nunca activar auto-merge',
+            'Merge de cada PR', 'Publicación de rama y PR', 'No se necesita otra aprobación de',
+            'Nunca activar auto-merge',
         ),
         'specs/methodology/myfinanzas-coordination.md': (
-            'Publicar rama y crear o', 'nunca auto-merge', 'no cierra el turno',
-            '### Modo de ejecución', 'merge exige aprobación', 'ownership disjunto', 'Agent Relay v1',
+            'Publicar rama y crear o', 'auto-merge', 'no cierra el turno',
+            'merge exige aprobación', 'ownership disjunto', 'Kitchen Ticket IN', 'sin sustitución',
         ),
     }.items():
         for token in req_tokens:
             if not satisfied(read(name), token):
                 fail('coordination', f'{name}: missing {token}')
+    if re.search(r'Merge documental no normativo|no requiere aprobación individual', read('specs/methodology/approvals.md')):
+        fail('coordination', 'specs/methodology/approvals.md: documental merge exception is not allowed')
 
     for name, req_tokens in {
         'specs/methodology/approvals.md': (
@@ -197,7 +192,6 @@ def validate(root):
 
     active_model_policy = (
         'AGENTS.md', 'specs/project-rules.md', 'specs/methodology/myfinanzas-coordination.md',
-        'docs/HERMES_ADAPTER.md', 'docs/GUIA_VISUAL_ORQUESTACION.md',
     )
     for name in active_model_policy:
         if re.search(r'(?i)(maximum permitted combination is|absolute Codex subagent ceiling|techo absoluto de|never automatically escalate.{0,80}above this ceiling)', read(name)):
@@ -217,4 +211,4 @@ if __name__ == '__main__':
         print(e, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('Template validation passed: structure, links, project-rules, harnesses, prompt, safety heuristics and CI.')
+    print('Template validation passed: structure, links, project-rules, safety heuristics and CI.')
