@@ -211,21 +211,19 @@ Build solo genera cliente estático: no despliega ni hace la app apta para datos
 - [Roadmap aprobado](specs/roadmap.md): cuatro épicas/30 entregas; no 30 sprints o PR.
 - [AGENTS y política Git/GitHub](AGENTS.md), [metodología de ocho pasos](specs/README.md).
 
-## Skills
-
+## Cronología de habilidades
 STEP 5 integrado en main ebfe75b. Handoff completado; Skill spec reutilizada en STEP 6.
 STEP 7 E1.1 implementado e integrado mediante PR #7, aprobada expresamente por el usuario
 tras revisión de Álex sobre 4f7cdda. Motores financieros posteriores pendientes.
-STEP 8 completado e integrado mediante PR #8: [cierre de las ocho etapas iniciales](specs/dev-skill-consolidation.md).
-Las Skills `$spec` y `$dev` quedan preparadas para reutilizarse, sin duplicados ni nueva
-inicialización. Esperar autorización antes de la próxima entrega.
-E1.1–E1.4 integradas; E1.5 implementada en rama para revisión, sin merge. Despliegue y uso real requieren autorización. `$dev 01` reutiliza la especificación;
-Skills locales en `.agents/skills`. No reabrir decisiones confirmadas.
+STEP 8 completado e integrado mediante PR #8 (cierre de las ocho etapas iniciales; historial en Git).
+E1.1–E1.4 integradas; E1.5 implementada en rama para revisión, sin merge. Despliegue y uso real requieren autorización.
+No reabrir decisiones confirmadas.
 
-## Universal AI development template
-
-Proyecto derivado de agent-project-template; se conservan sus templates, controles y
-prompts de referencia. Los prompts heredados no sustituyen este contexto vigente.
+## Base metodológica
+Proyecto inicialmente derivado de `agent-project-template` y coordinado actualmente con
+Watsabi 1.0; se conservan sus controles locales y la historia en Git. Los documentos
+históricos no sustituyen las reglas vigentes en `AGENTS.md`, `specs/project-rules.md` y
+`specs/methodology/myfinanzas-coordination.md`.
 
 
 ## E1.4 — integrada PR #15/#16 (b51b89b/a693aeb)
@@ -278,21 +276,16 @@ en el VPS. El incremento actual prueba la receta definitiva; la evidencia previa
 con imagen de ensayo se conserva como histórica. Ver [runbook](infra/RUNBOOK.md) y
 [estado 32](specs/32-ejecucion-rootless-progress.md).
 
-## Coordinación — adaptación selectiva v2.14.0
-La aplicación no se reinicializa. $orchestrate (`.agents/skills/orchestrate/SKILL.md` en `agentic-harness-plugin`)
-ruta trabajo autorizado hacia las Skills existentes, prefiere especialistas para el trabajo
-autónomo sustancial, usa segundo plano cuando permite avanzar trabajo independiente autorizado
-y mantiene [el tablero](specs/epic-board.md). No es un servicio residente ni un framework
-propio; un ejecutor por tarea y sin agentes artificiales. Sin herramientas de delegación usa la
-misma cola secuencialmente. [Reglas locales](specs/methodology/myfinanzas-coordination.md),
-[guía visual](docs/GUIA_VISUAL_ORQUESTACION.md) y
-[fuente/pruebas de adopción](specs/methodology/orchestration-adoption.md).
+## Coordinación — Watsabi 1.0
+La aplicación no se reinicializa. **The Big Wato** (`watsabi-lets-orchestrate`) coordina
+el trabajo autorizado mediante Recipes, delega **todo** el trabajo técnico en Watos
+aislados con `Kitchen Ticket IN` y `Kitchen Ticket OUT` (el coordinador no ejecuta
+técnicamente) y usa los estados nativos de las Issues en GitHub (Project #4 y
+[el tablero](specs/epic-board.md) son históricos). Un ejecutor por tarea y sin agentes
+artificiales. En T3 los perfiles se resuelven desde `.agents/harnesses/t3.json` (y
+`t3.local.json` local si existe), y el checkout principal del coordinador permanece en
+`test`. Ver [reglas locales](specs/methodology/myfinanzas-coordination.md) y
+[aprobaciones](specs/methodology/approvals.md).
 El trabajo autorizado de código o documentación incluye publicar su rama y crear o
-actualizar su PR; el merge conserva aprobación explícita y nunca se auto-fusiona.
-La delegación externa (`specs/methodology/dynamic-agents-external-clients.md` en `agentic-harness-plugin`)
-lanza Codex y OpenCode por CLI (sin protocolo manual); el cierre con responsable, acción humana y motivo de espera lo fija `$orchestrate`.
-Clientes adicionales: Hermes reutiliza las mismas Skills canónicas de `.agents/skills/` tras
-`hermes skills trust` por checkout; el rol de coordinador lo designa el usuario y puede ejercerlo
-cualquier cliente compatible; OpenCode sigue disponible como ejecutor
-([adaptador Hermes](docs/HERMES_ADAPTER.md)).
-Esta adopción no reabre epics ni autoriza desarrollo.
+actualizar su PR (`wtsb-int-prepare-the-taco`); el merge conserva aprobación explícita y
+nunca se auto-fusiona. Esta adopción no reabre epics ni autoriza desarrollo.

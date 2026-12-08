@@ -1190,7 +1190,7 @@ validar/publicar adaptación documental; aprobación de su PR/merge separada.
 ## Estado vigente — 2026-10-25 — adopción v2.9.0
 
 - Harness v2.8.0 integrado PR66/main `10bb794`; candidato `ee2f431`. CI [candidato40173694194](https://github.com/jmartinlabs/myfinanzas-app/actions/runs/40173694194) y [main40174086170](https://github.com/jmartinlabs/myfinanzas-app/actions/runs/40174086170) SUCCESS según entregable externo, no reconsultados en esta adopción; QA documental externa favorable con CI UNRUN por falta de acceso.
-- Autorización vigente: actualización local Standard v2.9.0 y validaciones/QA independiente, sin merge/deploy. Rama `codex/adopt-harness-v290`, base `10bb794`, fuente `781ffbb`. [Plan/evidencia](methodology/orchestration-adoption.md#harness-v290--adopción-local). Baseline PASS (57/24/9/8/15 regresiones) y H290-QA independiente PASS del diff14rutas; selección efectiva QA `gpt-6.1-sol` + `low` verificada en metadatos. OpenCode deshabilitado en esta ejecución.
+- Autorización vigente: actualización local Standard v2.9.0 y validaciones/QA independiente, sin merge/deploy. Rama `codex/adopt-harness-v290`, base `10bb794`, fuente `781ffbb`. Plan/evidencia en historial Git (`orchestration-adoption.md`, retirado). Baseline PASS (57/24/9/8/15 regresiones) y H290-QA independiente PASS del diff14rutas; selección efectiva QA `gpt-6.1-sol` + `low` verificada en metadatos. OpenCode deshabilitado en esta ejecución.
 - Dev12 autorizado: usuario «Autorizo dev12 conforme a la especificación y wireframes aprobado». Checkout externo principal MyFinanzas, rama `codex/dev12-flujo-mensual`, HEAD observado `bb24934`, limpio al preflight. Candidato no revisado aquí; QA independiente pendiente, sin merge.
 - Spec13/E3.1 autorizada solo especificación: usuario «Autoriza preparar la especificación E3.1, sin desarrollo». Worktree externo aislado `myfinanzas-spec13-opencode` (ruta local en paquete del usuario), base observada `10bb794`; contenido/progreso externo no verificado. No se inicia ni controla OpenCode desde esta ejecución; inicio/parada del cliente externo corresponden al usuario.
 - Cuota inicial63%/79%, mínimo63%; techo subagentes `gpt-6.1-sol` + `low` con contexto nuevo. Sin autorización inferida al alcanzar umbrales25%/5%.
@@ -1208,7 +1208,7 @@ Los apartados inferiores son historia conservada; este resumen sustituye sus eti
   no autorizado. [Spec](12-flujo-mensual-specification.md) / [registro](12-flujo-mensual-brainstorming.md).
 - Piloto operativo integrado PR64/`467c11a`; mantiene medición y límites locales.
 - Trabajo vigente autorizado: adopción v2.8.0/`a451dff`, rama `codex/adopt-harness-v280`.
-  [Alcance/procedencia](methodology/orchestration-adoption.md#harness-v280--adopción-local).
+  Alcance/procedencia en historial Git (`orchestration-adoption.md`, retirado).
 - Baseline y23 regresiones del validador PASS; QA independiente H280-QA PASS.
 - Próximo: publicar candidato/PR y validar full CI Linux; merge exige aprobación propia.
 - Sin aplicación/SQL/Excel/deploy, cambios en plantilla fuente o investigación B3/Dev32.

@@ -22,7 +22,7 @@ históricos inferiores. Sin VPS/deploy/datos reales ni modificaciones a #21/#22.
 | 4 Bootstrap | complete | [STEP 1](bootstrap.md); el usuario autorizó continuar con STEP 2 |
 | 5 Guidelines | complete | [STEP 2](context-files.md) y [STEP 3](automated-checks.md) integrados; PR #3 aprobada y merge verificado |
 | 6 Roadmap | complete | [Roadmap aprobado](roadmap.md): cuatro épicas y 30 entregas; autorización expresa de integración de PR #5 |
-| 7 Handoff | complete | Fuentes, arquitectura, bootstrap, controles y roadmap verificados; STEP 5 aprobado PR #6/ebfe75b. $spec 01 completado; $dev 01 autorizado. |
+| 7 Handoff | complete | Fuentes, arquitectura, bootstrap, controles y roadmap verificados; STEP 5 aprobado PR #6/ebfe75b. especificación 01 completada; desarrollo 01 autorizado. |
 
 ## Confirmed decisions
 Estado vigente: STEP 5 aprobado/integrado; los registros inferiores conservan su alcance
@@ -96,7 +96,7 @@ y fecha originales. STEP 7 autorizado y evidencia vigente al final.
 Ocho etapas iniciales cerradas; STEP 8 completado e integrado en PR #8. Skills spec/dev
 preparadas para reutilizarse. Esperar autorización antes de E1.2 o despliegues.
 
-## Estado vigente STEP 7 — 2026-10-21
+## Estado histórico STEP 7 — 2026-10-21
 PR #6 MERGED verificada, commit main ebfe75b, coincidente con especificación/diseño aprobados.
 Los estados anteriores de revisión son históricos: quedan sustituidos por esta autorización.
 Handoff inicial completado con enlaces de las etapas previas y CI main exitosa; las
@@ -118,7 +118,7 @@ Motores AC-30/31 y parte futura de AC-38 pendientes. Excel v5.11 sigue maestro.
 ## STEP 8 — completado e integrado
 Autorizado el 2026-10-21. Rama step-8/dev-skill-consolidation desde main 5f1e27b.
 Skill dev existente contrastada con progreso/testplan/revisión E1.1, sin duplicarla.
-[Aprendizajes, cambios mínimos y cierre de las ocho etapas](dev-skill-consolidation.md).
+Aprendizajes, cambios mínimos y cierre de las ocho etapas (historial Git, `dev-skill-consolidation.md` retirado).
 Se mantiene Current stage: 7 del walkthrough interno (Handoff completo); no es la
 numeración global de las ocho etapas. STEP 1–7 integrados/cubiertos; STEP 8 completado
 e integrado mediante PR #8 tras aprobación del usuario sobre f4ff3e2 el 2026-10-21.
@@ -126,7 +126,7 @@ Cierre documental validado en la misma PR antes de su merge; integración verifi
 Sin cambios funcionales, E1.2 o despliegue. Excel v5.11 sigue maestro.
 
 
-## Entrega siguiente autorizada — E1.2 / $spec 02
+## Entrega siguiente autorizada — E1.2 / especificación 02
 Las ocho etapas iniciales siguen cerradas. El usuario autoriza especificar E1.2
 el 2026-10-21, no implementarla. [Rondas y decisiones](02-clasificacion-brainstorming.md):
 Q1–Q5 respondidas; Q6–Q8 pendientes. Siguiente acción: recibir dominios/semántica de
@@ -188,7 +188,7 @@ y 3 contratos futuros, sin pruebas de E1.3 ejecutadas. PR #12 permanece Draft;
 siguiente acción: aprobación final y autorización dev 03, sin implementación/merge.
 
 
-## Estado vigente — E1.3 / dev 03
+## Estado histórico — E1.3 / dev 03
 Usuario aprueba PR #12 sobre bf3f2eb y autoriza squash merge e implementación local.
 Se verificaron SHA exacto, ausencia de conflictos y CI push/PR SUCCESS; PR #12 lista
 y MERGED en 179942e. Main sincronizado y limpio antes de crear
@@ -199,7 +199,7 @@ próxima acción: revisión de PR funcional y aprobación expresa antes de merge
 Las ocho etapas iniciales permanecen cerradas; sin E2.1, producción ni datos reales.
 
 
-## Estado vigente — E1.3 integrada; spec 04 autorizado
+## Estado histórico — E1.3 integrada; spec 04 autorizado
 E1.3 completada e integrada PR #13 (ff9d18d), aprobación expresa del usuario sobre
 ce4dadb; CI previa doble y posterior main SUCCESS verificadas. 21 criterios actuales,
 AC-11/23/24 conservados como contratos futuros. Este registro sustituye estados de
@@ -245,7 +245,7 @@ no altera Q1–Q6. Sin autorización de merge de PR funcional, E1.5, datos reale
 Excel v5.11 sigue maestro. Próxima acción: revisión de Álex de implementación/CI/capturas.
 
 
-## Estado vigente — E1.4 cerrada; spec 05 autorizado
+## Estado histórico — E1.4 cerrada; spec 05 autorizado
 E1.4 integrada en b51b89b (PR #15), cierre documental integrado en a693aeb (PR #16),
 CI posterior SUCCESS; 29 criterios verificados y AC-30–33 conservados como futuros.
 Usuario autoriza exclusivamente especificación/diseño E1.5 y publicación en PR Draft.
@@ -410,7 +410,7 @@ Usuario autoriza integrar PR #24 sobre 3f04f33 sin cambios adicionales: HEAD y a
 CI SUCCESS, sin conflictos; squash b60def124e95d692b6021eff9c1049652e21ded0 MERGED.
 [CI posterior39738161833](https://github.com/jmartinlabs/myfinanzas-app/actions/runs/39738161833)
 COMPLETED/SUCCESS, main sincronizado y limpio. Spec06 cerrada; dev06/spec07 no autorizados.
-Adopción selectiva v2.3.1 en rama independiente; [plan y evidencia](methodology/orchestration-adoption.md),
+Adopción selectiva v2.3.1 en rama independiente; plan y evidencia en historial Git (`orchestration-adoption.md`, retirado),
 [tablero](epic-board.md) y [límites locales](methodology/myfinanzas-coordination.md).
 No reinicializar ocho etapas ni cambiar Skills existentes/CI/producto/finanzas. Esperar
 aprobación de PR de metodología antes de la nueva fase coordinada. La evidencia

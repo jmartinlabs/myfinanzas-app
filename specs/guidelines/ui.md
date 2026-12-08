@@ -300,7 +300,7 @@ menciones a «tema claro exclusivamente», a la paleta verde `#8DBB2E`/`#EEF7E8`
 esa fase son referencia histórica, no el contrato vigente.
 
 ## Implementación E1.1 — STEP 7
-Diseño aprobado en STEP 5, ahora implementado bajo autorización expresa de $dev 01.
+Diseño aprobado en STEP 5, ahora implementado bajo autorización expresa de desarrollo 01.
 Shell con menú lateral escritorio y menú móvil, header Ciclo financiado: No disponible;
 listado con búsqueda/filtros/paginación y tabla/tarjetas; ficha y alta/edición en página propia.
 Identidad original MyFinanzas, CSS propio; componentes PageHead/Tag/Alert/Switch reutilizables.

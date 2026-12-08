@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Portable structural validation for MyFinanzas project-owned harness files."""
+"""Portable structural validation for MyFinanzas project-owned instruction and configuration files."""
 from pathlib import Path
-import json
 import re
 import runpy
 import sys
 from urllib.parse import unquote, urlsplit
 
-CANONICAL_ROLES = ('functional', 'implementation', 'qa-review', 'infrastructure')
 REQUIRED = (
-    'AGENTS.md', 'CLAUDE.md', 'README.md', 'NEW_PROJECT_PROMPT.md', '.gitignore',
+    'AGENTS.md', 'CLAUDE.md', 'README.md', '.gitignore',
     '.github/workflows/validate.yml', 'specs/README.md', 'specs/project-rules.md',
     'specs/methodology/myfinanzas-coordination.md', 'specs/methodology/approvals.md',
-    'specs/methodology/ci-policy.md', '.agents/harnesses/claude.json', '.claude/settings.json',
+    'specs/methodology/ci-policy.md', '.claude/settings.json',
     *(f'specs/guidelines/{n}.md' for n in ('architecture', 'ui', 'quality', 'security')),
     'scripts/validate-template', 'scripts/test-validator',
     'scripts/verify', 'scripts/test-verification',
@@ -34,94 +32,6 @@ def satisfied(text, token):
     if token.startswith('~:'):
         return norm(token[2:]) in norm(text)
     return token in text
-
-
-EXTERNAL_TASKS = ('review', 'investigate', 'develop')
-EXTERNAL_MODES = ('automatic', 'on_request', 'disabled')
-EXTERNAL_TRANSPORTS = ('cli',)
-HARNESS_NAMES = ('claude', 'codex', 'opencode', 'hermes', 'antigravity')
-
-
-def unique_json_object(pairs):
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f'duplicate key: {key}')
-        result[key] = value
-    return result
-
-
-def reject_json_constant(value):
-    raise ValueError(f'invalid JSON constant: {value}')
-
-
-def check_harness(config, coordinator):
-    # Closed schema, never a closed list of clients or models: an entry without a documented procedure is simply not run.
-    problems = []
-
-    def fields(value, allowed, location):
-        if not isinstance(value, dict):
-            problems.append(f'{location}: must be an object')
-            return False
-        for key in sorted(value.keys() - set(allowed)):
-            problems.append(f'{location}: unknown field {key}')
-        return True
-
-    def selection(value, location):
-        for key in ('model', 'effort'):
-            setting = value.get(key)
-            if setting is not None and not (isinstance(setting, str) and setting.strip()):
-                problems.append(f'{location}.{key}: must be null or a non-empty string')
-
-    if not fields(config, ('version', 'local', 'external'), 'config'):
-        return problems
-    if type(config.get('version')) is not int or config['version'] != 2:
-        problems.append('version must be integer 2')
-    local = config.get('local', {})
-    if fields(local, ('model', 'effort', 'profiles'), 'local'):
-        selection(local, 'local')
-        profiles = local.get('profiles', {})
-        if fields(profiles, CANONICAL_ROLES, 'local.profiles'):
-            for role in CANONICAL_ROLES:
-                if role not in profiles:
-                    continue
-                levels = profiles[role]
-                location = f'local.profiles.{role}'
-                if not fields(levels, ('standard', 'complex'), location):
-                    continue
-                for name in ('standard', 'complex'):
-                    if name not in levels:
-                        continue
-                    profile = levels[name]
-                    level = f'{location}.{name}'
-                    if fields(profile, ('model', 'effort'), level):
-                        selection(profile, level)
-                        if all(profile.get(key) is None for key in ('model', 'effort')):
-                            problems.append(f'{level}: must set model or effort')
-
-    external = config.get('external', {})
-    if not isinstance(external, dict):
-        return problems + ['external: must be an object']
-    for client, entry in external.items():
-        location = f'external.{client}'
-        if not re.fullmatch(r'[a-z][a-z0-9]*(?:-[a-z0-9]+)*', client):
-            problems.append(f'{location}: invalid client name')
-        if not fields(entry, ('enabled', 'transport', 'model', 'effort', 'tasks'), location):
-            continue
-        if not isinstance(entry.get('enabled'), bool):
-            problems.append(f'{location}.enabled: must be boolean')
-        if entry.get('transport') not in EXTERNAL_TRANSPORTS:
-            problems.append(f'{location}.transport: must be cli')
-        selection(entry, location)
-        tasks = entry.get('tasks')
-        if not fields(tasks, EXTERNAL_TASKS, f'{location}.tasks'):
-            continue
-        for task, mode in tasks.items():
-            if mode not in EXTERNAL_MODES:
-                problems.append(f'{location}.{task}: invalid mode')
-            elif mode == 'automatic' and (coordinator, client, task) != ('claude', 'codex', 'review'):
-                problems.append(f'{location}.{task}: automatic is only for Claude Code to Codex review')
-    return problems
 
 
 def validate(root):
@@ -146,31 +56,7 @@ def validate(root):
         if not (root / name).is_file() or not (root / name).stat().st_size:
             fail('structure', f'missing or empty {name}')
 
-    legacy = root / '.agents/external-agents.json'
-    if legacy.exists() or legacy.is_symlink():
-        fail('harness-config', 'remove obsolete .agents/external-agents.json')
-
-    harness_dir = root / '.agents/harnesses'
-    if not harness_dir.resolve().is_relative_to(root):
-        fail('harness-config', 'harness directory must stay inside the checkout')
-    elif harness_dir.is_dir():
-        for path in sorted(harness_dir.iterdir()):
-            if path.suffix != '.json' or path.stem not in HARNESS_NAMES:
-                fail('harness-config', f'invalid coordinator filename: {path.name}')
-                continue
-            if not path.is_file() or not path.resolve().is_relative_to(root):
-                fail('harness-config', f'invalid coordinator file: {path.name}')
-                continue
-            try:
-                config = json.loads(path.read_text(encoding='utf-8'), object_pairs_hook=unique_json_object,
-                                    parse_constant=reject_json_constant)
-            except (OSError, ValueError) as exc:
-                fail('harness-config', f'{path.name}: {exc}')
-                continue
-            for problem in check_harness(config, path.stem):
-                fail('harness-config', f'{path.name}: {problem}')
-
-    docs = [root / n for n in ('AGENTS.md', 'CLAUDE.md', 'README.md', 'NEW_PROJECT_PROMPT.md') if (root / n).is_file()]
+    docs = [root / n for n in ('AGENTS.md', 'CLAUDE.md', 'README.md') if (root / n).is_file()]
     docs.extend((root / 'specs').rglob('*.md'))
     for p in docs:
         s = text(p)
@@ -225,15 +111,7 @@ def validate(root):
     if 'The user talks only to the orchestrator' not in agents:
         fail('orchestrator-only', 'AGENTS.md must state that the user talks only to the orchestrator')
 
-    s = read('NEW_PROJECT_PROMPT.md')
-    m = re.search(r'```text\n(.*?)\n```', s, re.S)
-    tokens = ('[PROJECT_NAME]', '[SHORT_DESCRIPTION]', 'https://github.com/', 'independent', 'AGENTS.md',
-              '$init-project', 'specs/setup-progress.md', 'owner', 'visibility', 'authorization', 'planning',
-              '$spec', '$dev')
-    if not m or any(t.lower() not in m[1].lower() for t in tokens):
-        fail('prompt', 'incomplete copyable prompt')
-
-    safety = docs + [root / n for n in ('PROMPT_BACKUP.md', 'PROMPT_BACKUP_COMPLETE.md', '.gitignore',
+    safety = docs + [root / n for n in ('.gitignore',
                                         '.github/workflows/validate.yml', 'scripts/validate-template',
                                         'scripts/test-validator') if (root / n).is_file()]
     patterns = (
@@ -277,20 +155,23 @@ def validate(root):
 
     for name, req_tokens in {
         'specs/project-rules.md': (
-            'revisión técnica independiente', 'tweak', 'UNRUN', 'qa-review',
-            'invoke_subagent', 'Dev32/PR30', 'auto-merge',
+            'revisión técnica independiente', 'UNRUN', 'qa', 'review',
+            'Dev32/PR30', 'auto-merge', 'sin sustituirlo', 'no se cambia automáticamente',
         ),
         'specs/methodology/approvals.md': (
-            'Publicación de rama y PR', 'No se necesita otra aprobación de', 'Nunca activar auto-merge',
+            'Merge de cada PR', 'Publicación de rama y PR', 'No se necesita otra aprobación de',
+            'Nunca activar auto-merge',
         ),
         'specs/methodology/myfinanzas-coordination.md': (
-            'Publicar rama y crear o', 'nunca auto-merge', 'no cierra el turno',
-            '### Modo de ejecución', 'merge exige aprobación', 'ownership disjunto', 'Agent Relay v1',
+            'Publicar rama y crear o', 'auto-merge', 'no cierra el turno',
+            'merge exige aprobación', 'ownership disjunto', 'Kitchen Ticket IN', 'sin sustitución',
         ),
     }.items():
         for token in req_tokens:
             if not satisfied(read(name), token):
                 fail('coordination', f'{name}: missing {token}')
+    if re.search(r'Merge documental no normativo|no requiere aprobación individual', read('specs/methodology/approvals.md')):
+        fail('coordination', 'specs/methodology/approvals.md: documental merge exception is not allowed')
 
     for name, req_tokens in {
         'specs/methodology/approvals.md': (
@@ -311,7 +192,6 @@ def validate(root):
 
     active_model_policy = (
         'AGENTS.md', 'specs/project-rules.md', 'specs/methodology/myfinanzas-coordination.md',
-        'docs/HERMES_ADAPTER.md', 'docs/GUIA_VISUAL_ORQUESTACION.md',
     )
     for name in active_model_policy:
         if re.search(r'(?i)(maximum permitted combination is|absolute Codex subagent ceiling|techo absoluto de|never automatically escalate.{0,80}above this ceiling)', read(name)):
@@ -331,4 +211,4 @@ if __name__ == '__main__':
         print(e, file=sys.stderr)
     if errors:
         sys.exit(1)
-    print('Template validation passed: structure, links, project-rules, harnesses, prompt, safety heuristics and CI.')
+    print('Template validation passed: structure, links, project-rules, safety heuristics and CI.')
