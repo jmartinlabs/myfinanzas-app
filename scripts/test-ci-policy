@@ -120,11 +120,10 @@ class CiClassifierTests(unittest.TestCase):
     def test_protected_unknown_and_mixed_paths(self):
         protected = [
             'AGENTS.md', 'specs/backlog/AGENTS.md', 'specs/backlog/SKILL.md',
-            '.agents/skills/demo/SKILL.md', '.claude/skills/demo/SKILL.md',
-            'CLAUDE.md', 'NEW_PROJECT_PROMPT.md', 'PROMPT_BACKUP.md',
+            '.agents/harnesses/t3.json', '.claude/settings.json',
+            'CLAUDE.md', 'specs/project-rules.md', 'specs/guidelines/ui.md',
             'specs/methodology/ci-policy.md', 'specs/guidelines/quality.md',
-            'specs/README.md', 'docs/CLAUDE_CODE.md', 'docs/GUIA_VISUAL_ORQUESTACION.md',
-            'templates/specification.md',
+            'specs/README.md', 'docs/CLAUDE_CODE.md',
             'apps/api/contract.md', 'packages/ui/README.md', 'tests/fixtures/expected.md',
             'scripts/guide.md', '.github/ISSUE_TEMPLATE/config.md',
             'specs/fixtures/README.md', 'build/notes.md', 'dist/notes.md',
@@ -168,11 +167,11 @@ class CiClassifierTests(unittest.TestCase):
                 self.assertEqual(self.classify(base=returned), 'docs')
 
     def test_protected_categories_git_lifecycle_alone_and_product_mixes(self):
-        protected = ['AGENTS.md', 'specs/backlog/AgEnTs.Md', '.agents/skills/demo/SKILL.md',
-                     '.claude/skills/demo/SKILL.md', 'specs/methodology/policy.md',
+        protected = ['AGENTS.md', 'specs/backlog/AgEnTs.Md', '.agents/harnesses/t3.json',
+                     '.claude/settings.json', 'specs/methodology/policy.md',
                      'specs/guidelines/quality.md', 'specs/README.md',
-                     'docs/CLAUDE_CODE.md', 'templates/specification.md',
-                     'NEW_PROJECT_PROMPT.md', 'PROMPT_BACKUP_COMPLETE.md',
+                     'docs/CLAUDE_CODE.md', 'specs/guidelines/ui.md',
+                     'specs/project-rules.md', 'CLAUDE.md',
                      'apps/api/contract.md', 'tests/fixtures/expected.md',
                      'scripts/guide.md', 'specs/fixtures/README.md',
                      '.github/ISSUE_TEMPLATE/config.md',
@@ -240,11 +239,11 @@ class CiClassifierTests(unittest.TestCase):
         forbidden = ['specs/AGENTS.md', 'specs/CLAUDE.md', 'specs/SKILL.md',
                      'specs/instructions.md', 'specs/methodology/09-policy-specification.md',
                      'specs/guidelines/09-guide-specification.md',
-                     '.agents/skills/09-plan-specification.md',
-                     '.claude/skills/09-plan-specification.md',
-                     'templates/09-plan-specification.md',
+                     '.agents/harnesses/t3.json',
+                     '.claude/settings.json',
+                     'specs/guidelines/ui.md',
                      'specs/README.md', 'docs/CLAUDE_CODE.md',
-                     'NEW_PROJECT_PROMPT.md', 'PROMPT_BACKUP.md',
+                     'specs/project-rules.md', 'CLAUDE.md',
                      'apps/api/09-plan-specification.md',
                      'tests/fixtures/09-plan-specification.md',
                      'scripts/09-plan-specification.md',
@@ -469,7 +468,7 @@ class CiClassifierTests(unittest.TestCase):
             'infra/Containerfile', 'infra/migrations/27-to-28.json',
             'infra/compatibility.py', 'infra/release.py', 'infra/smoke.py',
             'bun.lock', 'package.json', '.github/workflows/validate.yml',
-            'AGENTS.md', 'specs/methodology/policy.md', 'templates/specification.md',
+            'AGENTS.md', 'specs/methodology/policy.md', 'specs/guidelines/ui.md',
             'apps/api/contract.md', 'tests/fixtures/expected.md', 'unknown.txt',
         ]
         merge = ('-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
@@ -845,7 +844,7 @@ class CiHarnessSelectionTests(unittest.TestCase):
 
     def test_contract_inputs_select_every_suite(self):
         self.assertFalse(POLICY['docs_path']('specs/project-rules.md'))
-        for path in ('templates/specification.md', '.agents/skills/relay/SKILL.md', 'AGENTS.md',
+        for path in ('specs/guidelines/ui.md', '.agents/harnesses/t3.json', 'AGENTS.md',
                      'CLAUDE.md', 'specs/project-rules.md', 'scripts/verify', 'scripts/ci_policy.py',
                      'specs/methodology/ci-policy.md', 'specs/guidelines/quality.md'):
             with self.subTest(path=path):

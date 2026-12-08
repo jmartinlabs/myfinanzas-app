@@ -1,47 +1,42 @@
-# MyFinanzas · Uso con Claude Code (adapter de agent-project-template v2.4)
+# MyFinanzas · Uso con Claude Code
 
 ## Qué se conserva y qué cambia
 
-Codex, Claude Code y Antigravity comparten el **mismo repositorio** y las mismas
-decisiones: `AGENTS.md`, `specs/project-rules.md`, `specs/project.md`, especificaciones aprobadas,
-roadmap y `specs/methodology/myfinanzas-coordination.md`. El núcleo común (skills, roles,
-plantillas y metodología base) proviene del plugin global `agentic-harness-plugin`.
-Claude utiliza `CLAUDE.md` como punto de entrada ligero y `.claude/settings.json` para
-confirmaciones `ask`. No duplicar reglas financieras ni mantener dos tableros.
+Todos los clientes compatibles comparten el **mismo repositorio** y las mismas decisiones:
+[AGENTS.md](../AGENTS.md), [project-rules.md](../specs/project-rules.md),
+[project.md](../specs/project.md), especificaciones aprobadas, roadmap y
+[myfinanzas-coordination.md](../specs/methodology/myfinanzas-coordination.md). La
+coordinación común sigue las reglas y roles de Watsabi 1.0 (`watsabi-lets-orchestrate`,
+`wtsb-int-kitchen-rules`, Recipes y roles). Claude Code utiliza [CLAUDE.md](../CLAUDE.md)
+como punto de entrada ligero y `.claude/settings.json` para confirmaciones `ask` locales.
+No duplicar reglas financieras ni mantener dos tableros.
 
-El historial de conversaciones, permisos de sesión, subagentes vivos y cambios
-sin commit/push en worktrees de Codex **no se transfieren automáticamente**.
-Reconciliar PRs, main y checkpoints antes de asignar trabajo. Una PR abierta
-no es documentación integrada. No inferir aprobaciones de textos escritos
-por agentes ni de un tablero que aún cite SHAs anteriores.
+El historial de conversaciones, permisos de sesión, Watos vivos y cambios sin commit/push
+en otros worktrees **no se transfieren automáticamente**. Reconciliar PRs, `main`/`test` y
+checkpoints antes de asignar trabajo. Una PR abierta no es documentación integrada. No
+inferir aprobaciones de textos escritos por agentes ni de un tablero histórico.
 
 ## Primer uso seguro (solo lectura)
 
-1. Abre el checkout de `myfinanzas-app` con Claude Code y confirma que lee
-   `CLAUDE.md` y `AGENTS.md`. Comprueba la disponibilidad real de los
-   comandos `/orchestrate`, `/spec` y `/dev`.
-2. Ejecuta `/orchestrate` con el encargo:
-   «Inspecciona main, PRs, specs, roadmap y tablero; reconcilia estado,
-   aprobaciones y dependencias. Solo lectura: no desarrolles, fusiones,
-   despliegues ni modifiques datos. Propón el siguiente trabajo autorizado».
-3. Comprueba que distingue estados integrados, PRs abiertos, borradores no
-   publicados, especificaciones aprobadas y autorizaciones de desarrollo.
-   En particular, no ejecutar E2.1 ni Dev32 sin permiso separado.
-4. Si se necesitan subagentes, verificar que el cliente real soporta
-   delegación y que los packets poseen ownership y aislamiento seguro.
-5. Registrar modelo, versión de Claude Code, fecha, observaciones, pruebas
-   realmente ejecutadas y limitaciones. No declarar compatibilidad
-   probada solo por la existencia de archivos.
+1. Abre el checkout de `myfinanzas-app` con Claude Code y confirma que lee `CLAUDE.md` y
+   `AGENTS.md`.
+2. Inicia la coordinación cargando `watsabi-lets-orchestrate` con un encargo de solo lectura:
+   «Inspecciona `test`, PRs, specs, roadmap y estado nativo de Issues; reconcilia estado,
+   aprobaciones y dependencias. Solo lectura: no desarrolles, fusiones, despliegues ni
+   modifiques datos. Propón el siguiente trabajo autorizado».
+3. Comprueba que distingue estados integrados, PRs abiertos, borradores no publicados,
+   especificaciones aprobadas y autorizaciones de desarrollo. En particular, no ejecutar
+   E2.1 ni Dev32 sin permiso separado.
+4. Si se necesitan Watos, validar la configuración al crearla o modificarla con
+   `check-the-kitchen --project .`; el despacho lee el archivo activo, ownership disjunto y
+   aislamiento en worktrees.
+5. Registrar modelo, versión del cliente, fecha, observaciones, pruebas realmente
+   ejecutadas y limitaciones. No declarar compatibilidad probada solo por la existencia de
+   archivos.
 
-## Aprobaciones y costes
+## Aprobaciones y límites
 
-Las reglas de aprobación (por ejemplo `Apruebo PR #N` y qué no vale como
-aprobación) están solo en `specs/methodology/approvals.md`. Priorizar trabajo
-autorizado y no duplicar QA ni subagentes innecesariamente.
-
-Este adaptador no activa Claude, no contrata ninguna suscripción, no instala
-hooks ni configura claves de API, no ejecuta Evals de modelos y no despliega.
-El evaluador multiplataforma se mantiene en
-[agent-project-template](https://github.com/jmartinlabs/agent-project-template/tree/main/evals).
-Ejecutar pruebas de comportamiento sobre un agente real antes de comparar
-su cumplimiento con Codex.
+Las reglas de aprobación (por ejemplo `Apruebo PR #N` y qué no vale como aprobación) están
+únicamente en [approvals.md](../specs/methodology/approvals.md). Priorizar trabajo
+autorizado y no duplicar QA ni Watos innecesariamente. Este punto de entrada no contrata
+ninguna suscripción, no configura claves de API ni despliega.

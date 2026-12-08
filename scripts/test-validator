@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Positive and isolated negative fixtures for every validation category."""
 from pathlib import Path
-import json
 import runpy
 import shutil
 import subprocess
@@ -50,132 +49,7 @@ class ValidationTests(unittest.TestCase):
  def test_agents_requires_project_rules(self):
   self.change('AGENTS.md','(specs/project-rules.md)','(README.md)'); self.assertRule('agents')
  def test_thin_agents(self):
-  self.change('AGENTS.md','# Agent','# Agent'+'\n'*70); self.assertRule('agents')
- def external_config(self): return json.loads((self.root/'.agents/harnesses/claude.json').read_text())
- def valid_external_config(self): return json.loads((ROOT/'.agents/harnesses/claude.json').read_text())
- def write_external_config(self,cfg): (self.root/'.agents/harnesses/claude.json').write_text(json.dumps(cfg))
- def test_external_agents_file_is_required(self):
-  (self.root/'.agents/harnesses/claude.json').unlink(); self.assertRule('structure')
- def test_external_agents_rejects_invalid_values(self):
-  def broken(mutate):
-   cfg=self.valid_external_config(); mutate(cfg); self.write_external_config(cfg); self.assertRule('harness-config')
-  broken(lambda c: c.update(version=1))
-  broken(lambda c: c['external']['codex'].update(transport='mcp'))
-  broken(lambda c: c['external']['codex']['tasks'].update(investigate='automatic'))
-  broken(lambda c: c['external']['codex']['tasks'].update(develop='automatic'))
-  broken(lambda c: c['external']['codex']['tasks'].update(review='sometimes'))
-  broken(lambda c: c['external']['codex']['tasks'].update(refactor='on_request'))
-  broken(lambda c: c['external']['codex'].update(model=''))
-  broken(lambda c: c['external']['codex'].update(provider='openai'))
-  (self.root/'.agents/harnesses/claude.json').write_text('{not json'); self.assertRule('harness-config')
- def test_external_agents_has_no_closed_client_list(self):
-  cfg=self.external_config(); cfg['external']['newclient']={'enabled':False,'transport':'cli','model':None,'effort':None,'tasks':{'review':'on_request'}}
-  self.write_external_config(cfg); self.assertEqual(validate(self.root),[])
- def test_shipped_defaults_keep_the_automatic_codex_review(self):
-  cfg=json.loads((ROOT/'.agents/harnesses/claude.json').read_text()); codex=cfg['external']['codex']
-  self.assertTrue(codex['enabled']); self.assertEqual(codex['tasks']['review'],'automatic')
-  self.assertEqual(codex['model'],'gpt-6.2-sol'); self.assertEqual(codex['effort'],'low')
-  self.assertEqual(cfg['external']['opencode']['model'],'alibaba-token-plan/deepseek-v4.1-flash-1017#high')
-  for agent in ('codex','opencode'): self.assertEqual(cfg['external'][agent]['tasks']['develop'],'on_request'); self.assertEqual(cfg['external'][agent]['tasks']['investigate'],'on_request')
-  self.assertEqual(cfg['external']['opencode']['tasks']['review'],'on_request')
- def test_v2_harness_rejects_legacy_and_checks_all_files(self):
-  legacy=self.root/'.agents/external-agents.json'
-  legacy.write_text('{}')
-  self.assertRule('harness-config')
-  legacy.unlink()
-  other=self.root/'.agents/harnesses/codex.json'
-  other.write_text(json.dumps(self.external_config()))
-  self.assertRule('harness-config')  # Claude's standing permission cannot travel.
-  other.write_text('{"version":2}')
-  self.assertEqual(validate(self.root),[])
-  other.rename(other.with_name('unknown.json'))
-  self.assertRule('harness-config')
- def test_antigravity_harness_is_valid(self):
-  cfg=json.loads((ROOT/'.agents/harnesses/antigravity.json').read_text())
-  self.assertEqual(cfg['version'],2)
-  self.assertEqual(cfg['local']['model'],'hydrogen')
-  self.assertEqual(cfg['local']['effort'],'medium')
-  self.assertEqual(set(cfg['local']['profiles'].keys()),{'functional','implementation','qa-review','infrastructure'})
-  self.assertEqual(cfg['external'],{})
-  self.assertEqual(validate(self.root),[])
- def test_v2_harness_checks_native_profiles_and_duplicate_keys(self):
-  cfg=self.external_config()
-  profiles={
-   'functional': {'standard': {'effort':'low'}, 'complex': {'effort':'high'}},
-   'implementation': {'standard': {'effort':'low'}, 'complex': {'model':None,'effort':'high'}},
-   'qa-review': {'standard': {'model':'review-model'}, 'complex': {'effort':'high'}},
-   'infrastructure': {'standard': {'effort':'low'}, 'complex': {'effort':'high'}},
-  }
-  cfg['local']={'model':'example','profiles':profiles}
-  self.write_external_config(cfg)
-  self.assertEqual(validate(self.root),[])
-  del profiles['functional']
-  del profiles['qa-review']['complex']
-  self.write_external_config(cfg)
-  self.assertEqual(validate(self.root),[])
-  for role, level, profile in (
-    ('review', 'standard', {'effort':'low'}),
-    ('qa-review', 'urgent', {'effort':'high'}),
-    ('implementation', 'complex', {'model':None,'effort':None}),
-    ('infrastructure', 'standard', {}),
-  ):
-   with self.subTest(role=role, level=level):
-    invalid={**cfg,'local':{**cfg['local'],'profiles':{role:{level:profile}}}}
-    self.write_external_config(invalid)
-    self.assertRule('harness-config')
-  for raw in ('{"version":2,"version":2}', 'null', '{"version":2.0}'):
-   with self.subTest(raw=raw):
-    (self.root/'.agents/harnesses/claude.json').write_text(raw)
-    self.assertRule('harness-config')
- def host_config(self): return json.loads((self.root/'.agents/harnesses/t3.json').read_text())
- def valid_host_config(self): return json.loads((ROOT/'.agents/harnesses/t3.json').read_text())
- def write_host_config(self,cfg,name='t3.json'): (self.root/'.agents/harnesses'/name).write_text(json.dumps(cfg))
- def test_t3_host_harness_is_valid(self):
-  cfg=json.loads((ROOT/'.agents/harnesses/t3.json').read_text())
-  self.assertEqual(cfg['version'],2)
-  self.assertEqual(cfg['local']['provider'],'antigravity')
-  self.assertEqual(cfg['local']['model'],'gemini-4-hydrogen')
-  self.assertEqual(cfg['local']['effort'],'medium')
-  self.assertEqual(cfg['local']['profiles'],{
-   'qa-review':{'provider':'opencode','model':'alibaba-token-plan/glm-5.3','effort':'low'},
-   'review':{'provider':'codex','model':'gpt-6.1-terra','effort':'low'},
-  })
-  self.assertEqual(validate(self.root),[])
- def test_t3_host_harness_accepts_tiered_and_single_profiles_and_local_override(self):
-  cfg=self.host_config()
-  cfg['local']['profiles']['implementation']={
-   'standard':{'provider':'codex','model':'gpt-6.1-terra','effort':'low'},
-   'complex':{'provider':'codex','model':'gpt-6.2-sol','effort':'high'},
-  }
-  self.write_host_config(cfg,'t3.local.json')
-  self.assertEqual(validate(self.root),[])
- def test_t3_host_harness_rejects_invalid_configs(self):
-  def assert_host_error(expected):
-   errors=validate(self.root)
-   self.assertTrue(any(e.startswith('harness-config:') and 't3.json' in e and expected in e for e in errors),(expected,errors))
-  def broken(mutate,expected):
-   cfg=self.valid_host_config(); mutate(cfg); self.write_host_config(cfg); self.assertRule('harness-config'); assert_host_error(expected)
-  broken(lambda c: c.update(version=1),'version must be integer 2')
-  broken(lambda c: c.update(version='2'),'version must be integer 2')
-  broken(lambda c: c.update(external={}),'config: unknown field external')
-  broken(lambda c: c['local'].update(extra=True),'local: unknown field extra')
-  broken(lambda c: c['local'].pop('provider'),'local: provider and model are required when setting defaults')
-  broken(lambda c: c['local'].pop('model'),'local: provider and model are required when setting defaults')
-  broken(lambda c: c['local'].update(effort=123),'local.effort: must be null or a non-empty string')
-  broken(lambda c: c['local'].update(effort=''),'local.effort: must be null or a non-empty string')
-  broken(lambda c: c['local']['profiles']['qa-review'].pop('provider'),'local.profiles.qa-review: provider and model are required')
-  broken(lambda c: c['local']['profiles']['qa-review'].pop('model'),'local.profiles.qa-review: provider and model are required')
-  broken(lambda c: c['local']['profiles']['qa-review'].update(effort=False),'local.profiles.qa-review.effort: must be null or a non-empty string')
-  broken(lambda c: c['local']['profiles'].update(unknown={'provider':'codex','model':'gpt-6.1-terra'}),'local.profiles: unknown field unknown')
-  broken(lambda c: c['local']['profiles'].update(review={'standard':{'provider':'codex','model':'gpt-6.1-terra','effort':'low'}}),'local.profiles.review: unknown field standard')
-  broken(lambda c: c['local']['profiles']['review'].update(extra='x'),'local.profiles.review: unknown field extra')
-  for raw,expected in (('{"version":2,"version":2}','duplicate key: version'),('{"version":NaN}','invalid JSON constant: NaN')):
-   with self.subTest(raw=raw):
-    (self.root/'.agents/harnesses/t3.json').write_text(raw)
-    self.assertRule('harness-config')
-    assert_host_error(expected)
- def test_prompt(self):
-  self.change('NEW_PROJECT_PROMPT.md','[PROJECT_NAME]','Name'); self.assertRule('prompt')
+  self.change('AGENTS.md','# Instrucciones de agente','# Instrucciones de agente'+'\n'*70); self.assertRule('agents')
  def test_secrets(self):
   self.neutralize_readme_headings()
   self.append('README.md','\n'+'gh'+'p_'+'a'*36+'\n'); self.assertRule('secrets')
@@ -204,18 +78,21 @@ class ValidationTests(unittest.TestCase):
   self.neutralize_readme_headings()
   self.append('README.md','\n'+'/'+'home/example/project'+'\n'); self.assertRule('portability')
  def test_neutrality(self):
-  self.change('AGENTS.md','# Agent','# Agent\nAll projects must use ExampleStack.'); self.assertRule('neutrality')
+  self.change('AGENTS.md','# Instrucciones de agente','# Instrucciones de agente\nAll projects must use ExampleStack.'); self.assertRule('neutrality')
  def test_coordination_obligations(self):
   # Structural drift guards only, not a claim that real clients followed the rules.
   cases = (
    ('specs/project-rules.md', 'revisión técnica independiente'),
    ('specs/project-rules.md', 'UNRUN'),
-   ('specs/project-rules.md', 'invoke_subagent'),
    ('specs/project-rules.md', 'Dev32/PR30'),
+   ('specs/project-rules.md', 'sin sustituirlo'),
+   ('specs/project-rules.md', 'no se cambia automáticamente'),
+   ('specs/methodology/approvals.md', 'Merge de cada PR'),
    ('specs/methodology/approvals.md', 'Publicación de rama y PR'),
    ('specs/methodology/approvals.md', 'No se necesita otra aprobación de'),
    ('specs/methodology/approvals.md', 'Nunca activar auto-merge'),
-   ('specs/methodology/myfinanzas-coordination.md', 'nunca auto-merge'),
+   ('specs/methodology/myfinanzas-coordination.md', 'Kitchen Ticket IN'),
+   ('specs/methodology/myfinanzas-coordination.md', 'sin sustitución'),
   )
   for name,token in cases:
    with self.subTest(name=name,token=token):
@@ -223,6 +100,15 @@ class ValidationTests(unittest.TestCase):
     self.assertIn(token,original)
     try:
      p.write_text(original.replace(token,'REMOVED'))
+     self.assertRule('coordination')
+    finally:
+     p.write_text(original)
+ def test_approvals_rejects_documental_merge_exception(self):
+  for forbidden in ('Merge documental no normativo', 'no requiere aprobación individual'):
+   with self.subTest(forbidden=forbidden):
+    p=self.root/'specs/methodology/approvals.md'; original=p.read_text()
+    try:
+     p.write_text(original+f'\n{forbidden}\n')
      self.assertRule('coordination')
     finally:
      p.write_text(original)
