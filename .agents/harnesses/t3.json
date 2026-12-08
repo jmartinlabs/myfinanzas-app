@@ -1,19 +1,135 @@
 {
-  "version": 2,
-  "local": {
-    "provider": "antigravity",
-    "model": "gemini-4-hydrogen",
-    "effort": "medium",
-    "profiles": {
-      "qa-review": {
-        "provider": "opencode",
-        "model": "alibaba-token-plan/glm-5.3",
-        "effort": "low"
+  "version": 1,
+  "defaults": {
+    "client": "opencode",
+    "provider": "alibaba-token-plan",
+    "model": "deepseek-v4.1-flash-1017",
+    "effort": "low"
+  },
+  "profiles": {
+    "developer": {
+      "standard": {
+        "client": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "effort": "medium"
       },
-      "review": {
-        "provider": "codex",
+      "complex": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high"
+      }
+    },
+    "qa": {
+      "standard": {
+        "client": "opencode",
+        "provider": "alibaba-token-plan",
+        "model": "deepseek-v4.1-flash-1017",
+        "effort": "high"
+      },
+      "complex": {
+        "client": "opencode",
+        "provider": "alibaba-token-plan",
+        "model": "deepseek-v4-pro-0813",
+        "effort": "high"
+      }
+    },
+    "review": {
+      "standard": {
+        "client": "codex",
         "model": "gpt-6.1-terra",
         "effort": "low"
+      },
+      "complex": {
+        "client": "codex",
+        "model": "gpt-6.1-terra",
+        "effort": "high"
+      }
+    },
+    "functional": {
+      "standard": {
+        "client": "antigravity",
+        "model": "gemini-4-hydrogen",
+        "effort": "medium"
+      },
+      "complex": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high"
+      }
+    },
+    "infrastructure": {
+      "standard": {
+        "client": "codex",
+        "model": "gpt-6.1-terra",
+        "effort": "medium"
+      },
+      "complex": {
+        "client": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "high"
+      }
+    },
+    "advisor": {
+      "standard": {
+        "client": "claude",
+        "model": "claude-sonnet-5-5",
+        "effort": "high"
+      },
+      "complex": {
+        "client": "claude",
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      }
+    },
+    "ui-ux": {
+      "standard": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "medium"
+      },
+      "complex": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high"
+      }
+    },
+    "research-assistant": {
+      "standard": {
+        "client": "codex",
+        "model": "gpt-6-luna",
+        "effort": "low"
+      }
+    },
+    "madman": {
+      "standard": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high"
+      }
+    }
+  },
+  "council": {
+    "members": {
+      "codex": {
+        "client": "codex",
+        "model": "gpt-6.2-sol",
+        "effort": "high"
+      },
+      "claude": {
+        "client": "claude",
+        "model": "claude-opus-5-5",
+        "effort": "high"
+      },
+      "opencode": {
+        "client": "opencode",
+        "provider": "alibaba-token-plan",
+        "model": "glm-5.3",
+        "effort": "high"
+      },
+      "antigravity": {
+        "client": "antigravity",
+        "model": "gemini-4-neon",
+        "effort": "high"
       }
     }
   }
